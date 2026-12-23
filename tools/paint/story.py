@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 
 import bells
+import lamps
 import pack
 from brush import Sheet, curve, glow, hexa, mix, noise, oval, put, smooth
 from ornaments import shaded
@@ -898,12 +899,138 @@ def they_found_him():
     return base
 
 
+# ---- the magi ---------------------------------------------------------------------------------------
+
+PURPLE = ('#1f1030', '#432456', '#704484', '#a47ab4', '#dcc0e4')
+CRIMSON = ('#3f0d14', '#7c1a24', '#b23a3c', '#dd7a68', '#f8c4ac')
+TEAL = ('#08262a', '#13494c', '#2c7674', '#6caea2', '#c0e2d4')
+
+
+def magus(sheet, x, y, tall, way, robe, mantle, cap=CRIMSON, gift=None, **more):
+    """One of the wise men from the East, in a rich robe and the pointed cap of the icons."""
+    f = man(sheet, x, y, tall, way, robe, mantle, **more)
+    hx, hy = .10, -7.0
+    f.cloth([(hx - .44, hy - .20), (hx - .46, hy - .46), (hx - .30, hy - .86), (hx + .02, hy - 1.16), (hx + .34, hy - 1.10), (hx + .36, hy - .92), (hx + .40, hy - .50), (hx + .40, hy - .20), (hx, hy - .30)], cap, 2, 520, light=.56, count=70)
+    band = curve(f.at([(hx - .45, hy - .22), (hx - .02, hy - .33), (hx + .41, hy - .22)]), 20)
+    sheet.line(band, hexa('#a86f1e'), f.u * .15), sheet.line(band, hexa('#f3cd6c'), f.u * .10)
+    for k in (-.26, 0, .26):
+        px, py = f.at([(hx + k, hy - .28)])[0]
+        sheet.poly(oval(px, py, f.u * .035, f.u * .035, 10), hexa('#c4392f' if k else '#3f72a3'))
+    hem = curve(f.at([(-.92, -.16), (-.30, -.06), (.30, -.08), (.90, -.18)]), 24)
+    sheet.line(hem, hexa('#e8b952'), f.u * .11)
+    if gift:
+        gift(f)
+    return f
+
+
+def star_of_the_magi(base, x, y, size=1.0):
+    """The star they saw."""
+    glow(base, x, y, 300 * size, hexa('#cfe0ff'), .75), glow(base, x, y, 110 * size, hexa('#fffbe0'), .9)
+    picture = lamps.guide(int(210 * size))
+    base = base.astype(np.float32)
+    put(base, picture, x, y, 1, 0, (picture.shape[1] / 2, picture.shape[0] / 2))
+    return base
+
+
+def saw_the_star():
+    """The magi see the star, in the East."""
+    sheet = scene()
+    night_sky(sheet, 71, 1.0)
+    hills(sheet, 6, ((.66, .05, '#3d3a68', '#5f5a88'), (.78, .04, '#5a4256', '#8a6a72'), (.90, .03, '#6b4a3c', '#a8805c')))
+    base = star_of_the_magi(sheet.picture()[..., :3].copy(), 492, 178, 1.05)
+
+    def draw(s):
+        magus(s, 610, 640, 250, -1, OLIVE, CRIMSON, TEAL, hair=HAIR, seed=527), magus(s, 128, 632, 262, 1, CRIMSON, TEAL, OCHRE, seed=529, hair=GREY)
+        magus(s, 226, 676, 330, 1, TEAL, OCHRE, CRIMSON, raised=True, seed=521)
+        magus(s, 520, 690, 316, -1, PURPLE, RUST, OCHRE, staff=True, beard=False, seed=525)
+        magus(s, 392, 700, 340, 1, SLATE, PURPLE, TEAL, hair=GREY, seed=523)
+    return people(base, draw)
+
+
+def in_jerusalem():
+    """In Jerusalem they ask about the King who was born."""
+    sheet = scene()
+    evening_sky(sheet, '#4a6fa8', '#c9a8a0', '#f6cf94', 14)
+    x, y = sheet.grid()
+    hills(sheet, 2, ((.52, .03, '#8d7a80', '#b59a90'),))
+    town(sheet, 560, 380, .82, .60, 77), town(sheet, 150, 390, .72, .60, 78)
+    # The great house on the hill.
+    for a, lit in ((np.array([(262, 170), (462, 170), (462, 400), (262, 400)]), .72), (np.array([(246, 146), (478, 146), (478, 176), (246, 176)]), .92)):
+        shaded(sheet, sheet.mask(a), lit - .0012 * (x - 262), CLAY, 81, .05)
+    for k in range(4):
+        shaded(sheet, sheet.mask(np.array([(280 + 46 * k, 182), (302 + 46 * k, 182), (302 + 46 * k, 400), (280 + 46 * k, 400)])), .92 - .02 * k - .010 * (x - 280 - 46 * k), CLAY, 82, .04)
+    shaded(sheet, sheet.mask(np.array([(334, 250), (390, 250), (390, 400), (334, 400)])), .9, ('#7a4a16', '#c98a2b', '#f3c961', '#fff0b8'), 83, .05)
+    stone_wall(sheet, np.array([(0, 388), (SIZE, 388), (SIZE, 560), (0, 560)]), 84, .56)
+    for k in range(10):
+        stone_wall(sheet, np.array([(k * 76, 362), (k * 76 + 42, 362), (k * 76 + 42, 392), (k * 76, 392)]), 85, .66)
+    shaded(sheet, smooth(554, 560, y), .62 - .22 * (y - 560) / 160, ('#6a4a30', '#a67c52', '#d3aa78', '#f0d3a4'), 7, .08)
+    base = sheet.picture()[..., :3].copy()
+    glow(base, 362, 200, 420, hexa('#ffdca0'), .35)
+
+    def draw(s):
+        man(s, 600, 668, 300, -1, OLIVE, BROWN, GREY, raised=True, seed=541), man(s, 508, 640, 270, -1, SLATE, OLIVE, seed=543)
+        magus(s, 236, 622, 238, 1, SLATE, PURPLE, TEAL, hair=GREY, seed=523), magus(s, 342, 626, 236, 1, OLIVE, CRIMSON, TEAL, seed=527)
+        magus(s, 92, 640, 268, 1, CRIMSON, TEAL, OCHRE, seed=529, hair=GREY)
+        magus(s, 176, 664, 300, 1, PURPLE, RUST, OCHRE, beard=False, staff=True, seed=525)
+        magus(s, 280, 690, 330, 1, TEAL, OCHRE, CRIMSON, raised=True, seed=521)
+    return people(base, draw)
+
+
+def written():
+    """The scribes read what the prophet wrote about Bethlehem."""
+    sheet = scene()
+    x, y = sheet.grid()
+    shaded(sheet, np.ones_like(x), .50 + .22 * smooth(480, 60, np.hypot(x - 360, y - 250)) - .24 * smooth(.6, 1, y / SIZE), CLAY, 91, .06, .02)
+    for k, cx in enumerate((96, 624)):
+        shaded(sheet, sheet.mask(np.array([(cx - 34, 90), (cx + 34, 90), (cx + 34, 610), (cx - 34, 610)])), .76 - .012 * np.abs(x - cx + 8) + .06 * np.cos((x - cx) / 4), CLAY, 92 + k, .04)
+        for py in (72, 596):
+            shaded(sheet, sheet.mask(np.array([(cx - 48, py), (cx + 48, py), (cx + 44, py + 26), (cx - 44, py + 26)])), .84, CLAY, 94)
+    shaded(sheet, sheet.mask(np.array([(0, 40), (SIZE, 40), (SIZE, 78), (0, 78)])), .70, CLAY, 95)
+    for r in range(3):
+        shelf = np.array([(200, 190 + 74 * r), (520, 190 + 74 * r), (520, 200 + 74 * r), (200, 200 + 74 * r)])
+        for k in range(9):
+            cx, cy = 222 + 35 * k, 176 + 74 * r
+            d = np.hypot(x - cx, y - cy) / 15
+            shaded(sheet, smooth(1.03, .95, d), .84 - .4 * d + .12 * np.cos(d * 16), ('#6a4a24', '#b8904e', '#ecd39a', '#fdf2d0'), 96 + k, .04)
+        shaded(sheet, sheet.mask(shelf), .6, ('#2c170c', '#5a3319', '#8a5630', '#b98354'), 97)
+    shaded(sheet, smooth(612, 616, y), .40 - .3 * (y - 616) / 104, CLAY, 98, .06)
+    base = sheet.picture()[..., :3].copy()
+    glow(base, 360, 330, 330, hexa('#ffc878'), .40)
+
+    def draw(s):
+        man(s, 360, 720, 470, 1, WHITE, SLATE, GREY, hood=True, reads=True, seed=551)
+        man(s, 164, 700, 400, 1, OCHRE, BROWN, seed=553), man(s, 566, 700, 400, -1, RUST, OLIVE, GREY, raised=True, seed=555)
+    return people(base, draw)
+
+
+def star_goes_ahead():
+    """The star goes before the magi, to Bethlehem."""
+    sheet = scene()
+    night_sky(sheet, 73, .92)
+    hills(sheet, 5, ((.62, .04, '#40406c', '#665c88'),))
+    town(sheet, 520, 418, .62, .52, 66)
+    hills(sheet, 9, ((.74, .03, '#4a3a50', '#7c6272'), (.88, .03, '#5a4038', '#94705a')))
+    road(sheet, [(180, 740), (300, 650), (470, 600), (440, 530), (520, 450)], 330, 18, 14)
+    base = sheet.picture()[..., :3].copy()
+    ray = np.zeros((SIZE, SIZE), np.float32)
+    cv2.fillPoly(ray, [np.array([(514, 150), (526, 150), (580, 440), (460, 440)])], 1)
+    base = 1 - (1 - np.clip(base, 0, 1)) * (1 - cv2.GaussianBlur(ray, (0, 0), 12)[..., None] * hexa('#dfe8ff') * .38)
+    base = star_of_the_magi(base, 520, 150, .95)
+
+    def draw(s):
+        magus(s, 452, 590, 132, 1, OLIVE, CRIMSON, TEAL, staff=True, seed=527), magus(s, 402, 610, 160, 1, CRIMSON, TEAL, OCHRE, seed=529, hair=GREY)
+        magus(s, 352, 656, 260, 1, PURPLE, RUST, OCHRE, beard=False, staff=True, seed=525)
+        magus(s, 254, 676, 300, 1, SLATE, PURPLE, TEAL, hair=GREY, seed=523), magus(s, 146, 690, 330, 1, TEAL, OCHRE, CRIMSON, raised=True, seed=521)
+    return people(base, draw)
+
+
 STORIES = {
     'annunciation': (1, [nazareth, at_home, greeting, answer]),
     'journey': (2, [command, everybody_leaves, on_the_way, bethlehem]),
     'no-room': (3, [at_the_gate, the_time, no_room]),
     'nativity': (4, [nativity, in_the_manger, god_with_us]),
     'shepherds': (5, [watch, glory_shone, host, they_found_him]),
+    'magi': (6, [saw_the_star, in_jerusalem, written, star_goes_ahead]),
 }
 
 
