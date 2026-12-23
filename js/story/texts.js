@@ -94,4 +94,19 @@ export const STORIES = {
     ],
     names: { star: 'Steaua', jerusalem: 'Ierusalimul', book: 'Cartea proorocului' },
   },
+  7: {
+    title: 'Darurile magilor',
+    things: ['gold', 'incense', 'myrrh'],
+    steps: [
+      { needs: 'gold', ask: 'Care dar este aurul?', scenes: [
+        { picture: 1, text: 'Steaua a stat deasupra, unde era Pruncul.', from: 'Matei 2, 9' },
+        { picture: 2, text: 'Au văzut Pruncul cu Maria, mama Lui.', from: 'Matei 2, 11' }] },
+      { needs: 'incense', ask: 'Care dar este tămâia? Ea scoate fum.', scenes: [
+        { picture: 2, text: 'Magii s-au închinat Lui.', from: 'Matei 2, 11' }] },
+      { needs: 'myrrh', ask: 'Care dar este smirna? E în vas.', scenes: [
+        { picture: 3, text: 'I-au adus daruri: aur, tămâie și smirnă.', from: 'Matei 2, 11' },
+        { picture: 4, text: 'Apoi s-au dus acasă pe alt drum.', from: 'Matei 2, 12' }] },
+    ],
+    names: { gold: 'Aurul', incense: 'Tămâia', myrrh: 'Smirna' },
+  },
 };

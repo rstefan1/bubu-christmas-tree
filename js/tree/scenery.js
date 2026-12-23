@@ -131,6 +131,7 @@ export class Scenery {
     });
     for (const train of level.trains) this.track(train);
     for (const wheel of level.wheels) this.post(wheel);
+    for (const board of level.boards) this.board(board);
     for (const [x, y] of hooks) this.hook(x, y);
 
     // The floor, and gifts nobody can climb.
@@ -194,6 +195,34 @@ export class Scenery {
       line('#4a2814', 13, left, y + 7, right, y + 7);
       line('#b8824c', 9, left, y + 5, right, y + 5);
       line('#efc88c', 2.5, left, y + 2, right, y + 2);
+    });
+  }
+
+  /** A polished board on golden cords; a ledge stands on the board below it. */
+  board(board) {
+    const left = board.x - board.half, right = board.x + board.half, y = board.y, down = board.ledge || 60;
+    this.darken(board.x, y + 70, board.half * 1.1, 90);
+    this.addPaint(left - 20, y - 400, right + 20, y + down + 10, pen => {
+      pen.lineCap = 'round';
+      const line = (color, width, x0, y0, x1, y1) => {
+        pen.strokeStyle = color;
+        pen.lineWidth = width;
+        pen.beginPath();
+        pen.moveTo(x0, y0);
+        pen.lineTo(x1, y1);
+        pen.stroke();
+      };
+      if (board.ledge) for (const x of [left + 30, right - 30]) for (const [color, width, shift] of [['#1c0c08', 30, 0], ['#6e3a1c', 24, 0], ['#b0713c', 7, -6]]) line(color, width, x + shift, y + 20, x + shift, y + board.ledge - 14);
+      else for (const x of [left + 34, right - 34]) { line('#6e3d12', 9, x, y - 390, x, y + 6); line('#f0c763', 5, x - 1, y - 390, x - 1, y + 6); }
+      const wood = pen.createLinearGradient(0, y, 0, y + 40);
+      for (const [place, color] of [[0, '#e2a468'], [0.16, '#b8733c'], [0.7, '#7a4220'], [1, '#48220e']]) wood.addColorStop(place, color);
+      pen.fillStyle = '#1c0c08';
+      pen.fillRect(left - 4, y - 3, right - left + 8, 48);
+      pen.fillStyle = wood;
+      pen.fillRect(left, y, right - left, 40);
+      pen.fillStyle = 'rgba(40,16,6,.28)';
+      for (let k = 0; k < (right - left) / 46; k++) pen.fillRect(left + 10 + k * 46 + (k * 17 % 23), y + 11 + (k * 7 % 20), 26 + (k * 13 % 30), 2);
+      for (const x of [left - 4, right - 14]) { pen.fillStyle = '#6e3d12'; pen.fillRect(x, y - 5, 18, 50); pen.fillStyle = '#e8b952'; pen.fillRect(x + 2, y - 3, 13, 46); }
     });
   }
 

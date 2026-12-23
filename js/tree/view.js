@@ -139,6 +139,11 @@ export class View {
     this.fly('squirrel', x, y - 90, { vx: way * 330, hop: 150, phase: 0, long: 5, flip: way < 0 });
   }
 
+  /** It rains with bows. */
+  bows() {
+    for (let k = 0; k < 42; k++) this.fly('bow', this.left + this.width * Math.random(), this.top - 90, { vy: 190 + Math.random() * 130, fall: 30, spin: (Math.random() - 0.5) * 1.6, sway: 0.3, phase: k, age: -k * 0.10, long: 6.5, size: 0.34 + Math.random() * 0.3 });
+  }
+
   /** Falling stars. */
   meteors() {
     for (let k = 0; k < 16; k++) this.fly('guide', this.left + this.width * (0.2 + Math.random() * 1.1), this.top - 80 - Math.random() * 200, { vx: -520 - Math.random() * 260, vy: 430 + Math.random() * 160, age: -k * 0.28, long: 2.6, size: 0.24 + Math.random() * 0.2, trail: true });
@@ -220,6 +225,18 @@ export class View {
       const x = mix(item.toss ? item.bear : to, to, part), hop = item.toss ? Math.sin(Math.PI * part) * 210 : 0;
       if (!item.toss) item.bear = to;
       this.sprite('bear', item.x + x, item.y + Math.tan(item.tilt) * x - hop, 0.95, item.tilt, 1, item.side < 0);
+    }
+    for (const box of level.boxes) {
+      if (!this.seen(box.x, box.y, 300)) continue;
+      const gate = box.gate, snap = this.world.bubu.on === null && box.bounce && this.world.support === box ? Math.max(0, 1 - this.world.bubu.air / 1.4) : 0;
+      this.gfx.draw(this.art.shade, 0, 0, 64, 32, 4, 0, 0, 0.9, box.x - 128, box.y + box.tall - 13, 0.8);
+      if (!gate.done) {
+        // The place where the box is wanted, and the side it goes to.
+        const x = gate.goal, y = gate.board.y, beat = 0.6 + 0.3 * Math.sin(t * 3);
+        for (let k = -2; k <= 2; k++) this.gfx.glow(x + k * 42, y + 8, 46, [1, 0.8, 0.36], beat);
+        for (let k = 0; k < 3; k++) this.gfx.glow(box.x + gate.side * (150 + 60 * ((t * 1.2 + k / 3) % 1) + k * 8), box.y + box.tall - 40, 20, [1, 0.86, 0.5], 1 - ((t * 1.2 + k / 3) % 1));
+      }
+      this.sprite(box.type, box.x, box.y, 1, 0, 1, false, 1 + 0.10 * Math.sin(snap * 18) * snap);
     }
     for (const item of level.biscuits) {
       if (item.gone || !this.seen(item.x, item.y, 200)) continue;

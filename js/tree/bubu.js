@@ -60,6 +60,7 @@ export class Bubu {
     const pull = (this.on ? (ask.way ? 4200 : 5200) : ask.way || wind ? 2900 : 1300) * t;
     this.vx += clamp(goal - this.vx, -pull, pull);
     this.x += this.vx * t;
+    this.world.against(this, ask, t);
     const edge = this.world.level.plan.base + 260;
     if (Math.abs(this.x) > edge) { this.x = clamp(this.x, -edge, edge); this.vx = 0; }
 

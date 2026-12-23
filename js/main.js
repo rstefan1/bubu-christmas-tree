@@ -150,6 +150,8 @@ const surprises = {
   doves: thing => { game.view.birds(thing.x, thing.y - 60); sound.effect('birds'); surprise('doves', 'O surpriză: porumbei albi!'); },
   meteors: () => { game.view.meteors(); surprise('meteors', 'O surpriză: stele căzătoare!'); },
   figure: () => { game.view.figure = 11; surprise('figure', 'O surpriză: o buburuză din stele!'); },
+  kitten: thing => { game.view.burst(thing.x, thing.y, 30, [1, 0.8, 0.5], 380, 17); surprise('kitten', 'O surpriză: o pisicuță!', 'tune'); },
+  bows: () => { game.view.bows(); surprise('bows', 'O surpriză: plouă cu funde!'); },
   carillon: thing => { game.world.swing(thing.x, thing.y); surprise('carillon', 'O surpriză: toți clopoții sună!', 'carillon'); },
   musicbox: thing => { game.view.burst(thing.x, thing.y, 40, [1, 0.8, 0.5], 420, 18); surprise('musicbox', 'O surpriză: cutia cântă!', 'tune'); },
 };
@@ -189,6 +191,12 @@ function listen(what, thing, world) {
     view.jolly = 1.6;
     for (const item of thing.opens) view.burst(item.x, item.y, 26, [0.9, 0.95, 1], 340, 16);
     advise('sash');
+  } else if (what === 'thump') {
+    sound.effect('thump');
+    view.burst(thing.x, thing.y + thing.tall, 16, [1, 0.86, 0.6], 260, 13);
+  } else if (what === 'box') {
+    view.burst(thing.box.x, thing.box.y, 20, [1, 0.84, 0.5], 320, 15);
+    advise(thing.box.bounce ? 'spring' : 'climb');
   } else if (what === 'row') { if (thing > 0) advise('row'); }
   else if (what === 'helper') sound.effect(what);
   else if (what === 'bounce') { view.burst(bubu.x, bubu.y, 14, [0.5, 0.75, 1], 300, 14); }
@@ -232,6 +240,7 @@ function hint(world, thing) {
   if (next.note) advise('melody');
   if (next.type === plan.lift) advise(plan.lift);
   if (next.trail) advise('trail');
+  if (next.box && !next.gate.done) advise(next.bounce ? 'spring' : next.gate.edge === undefined ? 'push' : 'drop');
   if (plan.id > 1 || game.hints > 5) return;
   const tell = (order, text) => { if (game.hints === order) { game.hints++; ui.caption(text, 4.5); } };
   if (thing.type && KINDS[thing.type] && world.count > 5) tell(1, $('jump').hidden ? 'Ține apăsat Space ca să planezi.' : 'Ține apăsat butonul ca să planezi.');

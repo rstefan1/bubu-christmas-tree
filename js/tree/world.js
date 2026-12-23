@@ -19,7 +19,7 @@ export class World {
     this.bands = {};
     this.moving = [];
     this.floor = { x: 0, y: 0, half: 1e6, still: true, floor: true };
-    this.level.ornaments.concat(this.level.limbs, this.level.gifts, this.level.shelves, this.level.seesaws, this.level.biscuits, ...this.level.trails.map(trail => trail.list)).forEach(item => {
+    this.level.ornaments.concat(this.level.limbs, this.level.gifts, this.level.shelves, this.level.seesaws, this.level.biscuits, this.level.boards, this.level.boxes, ...this.level.trails.map(trail => trail.list)).forEach(item => {
       item.angle = item.turning = 0;
       const band = Math.floor(item.y / BAND);
       (this.bands[band] = this.bands[band] || []).push(item);
@@ -85,6 +85,7 @@ export class World {
   /** What waited for a gate appears. `before`: it was opened in an earlier visit. */
   open(gate, before) {
     gate.done = true;
+    if (gate.box && before) { gate.box.x = gate.goal; gate.box.y = gate.box.rest; }
     for (const item of gate.opens) {
       item.gone = 0;
       if (before) continue;
@@ -98,6 +99,38 @@ export class World {
     const place = this.level.way.indexOf(goal);
     for (const gate of this.level.gates) if (!gate.done && place >= gate.from) return this.level.way[gate.from + gate.next];
     return goal;
+  }
+
+  /** Boxes stand in the way; from the board they are pushed, slowly. */
+  against(bubu, ask, time) {
+    for (const box of this.level.boxes) {
+      const side = bubu.x < box.x ? -1 : 1, reach = box.half + 46;
+      if (Math.abs(bubu.x - box.x) >= reach || bubu.y < box.y + 26 || bubu.y > box.y + box.tall + 60) continue;
+      if (bubu.on && ask.way === -side && !box.vy) {
+        const before = box.x;
+        this.shove(box, -side * 215 * time);
+        if (box.x !== before && !box.told) { box.told = true; this.tell('push', box, this); }
+      }
+      bubu.x = box.x + side * reach;
+      bubu.vx = 0;
+    }
+  }
+
+  /** Moves a box between the two ends of its path; at the end of a ledge it falls. */
+  shove(box, by) {
+    const gate = box.gate;
+    if (gate.done) return;
+    box.x = clamp(box.x + by, Math.min(gate.goal, gate.back), Math.max(gate.goal, gate.back));
+    if (gate.edge !== undefined && (box.x - gate.edge) * gate.side > 0) box.vy = 1;
+    else if (box.x === gate.goal) this.settled(gate);
+  }
+
+  /** The box is where it helps: it stays there, and from now on the way goes over it. */
+  settled(gate) {
+    if (gate.done) return;
+    gate.done = true;
+    this.tell('box', gate, this);
+    this.goal = this.level.way[gate.from];
   }
 
   /** A bell of a tune was touched. */
@@ -197,6 +230,8 @@ export class World {
     this.support = item;
     if (item.order !== undefined && !item.floor) this.at = item.order;
     if (item.note) this.ring(item);
+    // A box with a spring helps from anywhere, and whoever got past a box needs it no more.
+    for (const gate of this.level.gates) if (gate.box && !gate.done && (item === gate.box ? item.bounce : item.order > gate.from)) this.settled(gate);
     if (item.leave || item.limb) this.lightRow(item.row);
     if (item.trail) item.trail.next = Math.max(item.trail.next, item.place + 1);
     if (item.bubble) this.goal = item.next;
@@ -276,6 +311,12 @@ export class World {
   /** Where the next place of the way is now: things move, and a wheel has many seats. */
   spot() {
     const goal = this.goal, thing = goal.surface;
+    if (thing.box) {
+      // First behind the box, then along with it, at last on top of it.
+      const gate = thing.gate, behind = (this.bubu.x - thing.x) * gate.side < 0;
+      if (gate.done) return { x: thing.x, y: thing.y };
+      return behind ? { x: thing.x + gate.side * 330, y: thing.y + thing.tall } : { x: thing.x - gate.side * 165, y: thing.y + thing.tall };
+    }
     if (thing.wheel) {
       // The seat that comes up from below.
       return thing.seats.reduce((best, seat) => {
@@ -311,6 +352,19 @@ export class World {
         if (!item.toss) { if (bubu.on === item) bubu.throwUp(item); else item.snap = 0.5; }
       }
       if (bubu.on === item) bubu.y = this.surfaceY(item, bubu.x);
+    }
+    for (const box of level.boxes) {
+      if (!box.vy) continue;
+      box.vy += 2300 * time;
+      box.y += box.vy * time;
+      box.x += clamp(box.gate.goal - box.x, -430 * time, 430 * time);
+      if (bubu.on === box) bubu.y = Math.min(box.y, box.rest);
+      if (box.y < box.rest) continue;
+      box.y = box.rest;
+      box.x = box.gate.goal;
+      box.vy = 0;
+      this.tell('thump', box, this);
+      this.settled(box.gate);
     }
     for (const trail of level.trails) {
       // The star goes to the next place and waits there; under it a step begins to shine.

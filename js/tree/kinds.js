@@ -54,6 +54,16 @@ export const KINDS = {
   paperstar: { top: 60, half: 72, size: 130, middle: 175, on: true, name: 'Steaua de hârtie' },
   moon: { top: 180, half: 84, size: 130, middle: 205, on: true, name: 'Luna de hârtie' },
   beacon: { top: 31, half: 80, size: 130, middle: 145, on: true, bounce: true, name: 'Lampionul' },
+  // The presents
+  boxwine: { top: 72, half: 108, size: 125, middle: 165, name: 'Cutia roșie' },
+  boxblue: { top: 66, half: 98, size: 125, middle: 165, name: 'Cutia albastră' },
+  boxgold: { top: 76, half: 112, size: 125, middle: 150, name: 'Cutia aurie' },
+  hatbox: { top: 72, half: 110, size: 125, middle: 150, name: 'Cutia rotundă' },
+  pouch: { top: 58, half: 58, size: 130, middle: 180, name: 'Săculețul' },
+  velvet: { top: 66, half: 96, size: 142, middle: 197, name: 'Globul de catifea' },
+  redbow: { top: 56, half: 104, size: 130, middle: 135, name: 'Funda roșie' },
+  jack: { top: 60, half: 92, size: 135, middle: 160, bounce: true, name: 'Cutia cu arc' },
+  kitten: { top: 34, half: 56, size: 140, middle: 170, name: 'Pisicuța' },
 };
 
 /** Tones of the light around a touched ornament. */
@@ -65,4 +75,5 @@ export const LIGHTS = {
   horse: [1, 0.76, 0.42], drum: [1, 0.6, 0.45], spinner: [1, 0.8, 0.4], cube: [1, 0.82, 0.4], soldier: [1, 0.6, 0.5], musicbox: [1, 0.8, 0.5],
   goldbell: [1, 0.78, 0.36], silverbell: [0.75, 0.86, 1], whitebell: [1, 0.92, 0.76], chime: [1, 0.8, 0.4], trio: [1, 0.8, 0.45], whitebow: [0.9, 0.93, 1], pearl: [1, 0.9, 0.75], harp: [1, 0.8, 0.4], sash: [0.95, 0.95, 1],
   'lamp-red': [1, 0.36, 0.28], 'lamp-amber': [1, 0.72, 0.3], 'lamp-green': [0.36, 1, 0.6], 'lamp-blue': [0.36, 0.68, 1], paperstar: [1, 0.82, 0.5], moon: [1, 0.82, 0.5], beacon: [1, 0.7, 0.34],
+  boxwine: [1, 0.56, 0.42], boxblue: [0.7, 0.62, 1], boxgold: [1, 0.8, 0.4], hatbox: [0.7, 0.62, 1], pouch: [0.4, 1, 0.68], velvet: [1, 0.6, 0.45], redbow: [1, 0.55, 0.45], jack: [0.8, 0.66, 1], kitten: [1, 0.76, 0.46],
 };

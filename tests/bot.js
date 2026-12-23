@@ -3,8 +3,8 @@ import { World } from '../js/tree/world.js';
 
 const STEP = 1 / 60;
 
-/** Plays from the floor to the top. Returns how long it took and where it had trouble. */
-export function climb(plan, clumsy) {
+/** Plays from the floor to the top. Returns how long it took and where it had trouble. `watch` is told of every step. */
+export function climb(plan, clumsy, watch) {
   const kept = { stars: {}, items: {}, lantern: -1, done: false };
   const count = {};
   const world = new World(plan, kept, what => { count[what] = (count[what] || 0) + 1; });
@@ -14,7 +14,7 @@ export function climb(plan, clumsy) {
     const next = world.target(), on = bubu.on;
     if (world.at !== last) { last = world.at; stuck = 0; }
     stuck += STEP;
-    if (stuck > (clumsy ? 120 : 25)) return { ok: false, time, at: world.at, node: next, on: world.support, x: bubu.x, y: bubu.y, count };
+    if (stuck > (clumsy ? 120 : 25)) return { ok: false, time, at: world.at, node: [next.surface.type, next.x, next.y], on: world.support && [world.support.type, world.support.x, world.support.y], x: bubu.x, y: bubu.y, count };
     const spot = world.spot(), dx = spot.x - bubu.x;
     let aim = Math.abs(dx) > (on ? 26 : 14) ? Math.sign(dx) : 0;
     let jump = false;
@@ -30,10 +30,17 @@ export function climb(plan, clumsy) {
       if (on.type === 'seat' && (rise > 290 || Math.abs(dx) > 640)) { aim = 0; jump = false; }
       if (next.surface.wheel && (rise > 290 || rise < -40 || Math.abs(dx) > 150)) { aim = Math.abs(bubu.x - world.surfaceX(on)) > 20 ? Math.sign(world.surfaceX(on) - bubu.x) : 0; jump = false; }
       if (next.surface.train && Math.abs(dx) > 700) { aim = 0; jump = false; }
+      if (next.surface.box && !next.surface.gate.done && on.type === 'board') {
+        // Over the box to its far side, then push.
+        const box = next.surface, side = box.gate.side, behind = (bubu.x - box.x) * side < 0, lower = bubu.y - box.y > box.tall + 60;
+        aim = behind && !lower ? side : -side;
+        jump = !held && (lower ? Math.abs(bubu.x - box.x) < 330 : !behind && Math.abs(bubu.x - box.x) < 230);
+      } else if (next.surface.box && on === next.surface && !on.gate.done) { aim = -on.gate.side; jump = false; }
       if (next.surface.gone) { aim = Math.abs(bubu.x - world.surfaceX(on)) > 20 ? Math.sign(world.surfaceX(on) - bubu.x) : 0; jump = false; }
     }
     if (on && jump) tries[world.at] = (tries[world.at] || 0) + 1;
     world.update(STEP, { way: bubu.ride ? 0 : aim, jump, pressed: jump && !held && !!on, down: false });
+    if (watch) watch(world, aim, jump, time);
     held = jump;
     time += STEP;
   }
@@ -50,7 +57,7 @@ export function crowded(plan) {
     if (Math.abs(a.x - b.x) < 175 && Math.abs(a.y - b.y) < 215) found.push([a.type, b.type, Math.round(a.x - b.x), Math.round(a.y - b.y), a.row, b.row]);
   }
   // Every ornament needs a neighbour from which a jump reaches it.
-  const all = list.concat(world.level.limbs, world.level.gifts, world.level.shelves, world.level.seesaws, world.level.biscuits, ...world.level.trails.map(trail => trail.list), { x: 0, y: 0, half: 1e6 });
+  const all = list.concat(world.level.limbs, world.level.gifts, world.level.shelves, world.level.seesaws, world.level.biscuits, world.level.boards, world.level.boxes, ...world.level.trails.map(trail => trail.list), { x: 0, y: 0, half: 1e6 });
   const lonely = list.filter(b => !all.some(a => a !== b && a.y - b.y < (a.bounce ? 760 : 330) && a.y - b.y > -900 && Math.abs(a.x - b.x) - a.half - b.half < (a.y - b.y > 100 ? 480 : 700)))
     .map(item => [item.type, item.row, Math.round(item.x)]);
   const rows = {};

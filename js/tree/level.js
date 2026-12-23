@@ -20,7 +20,7 @@ export function growLevel(plan) {
   const height = plan.first + plan.step * (plan.rows - 1);
   const half = up => plan.top + (plan.base - plan.top) * Math.pow(clamp(1 - up / height, 0, 1), plan.slope);
   const level = { plan, height, half, ornaments: [], limbs: [], garlands: [], gifts: [], items: [], way: [], crown: null,
-    winds: [], wheels: [], trains: [], seesaws: [], biscuits: [], shelves: [], rides: [], gates: [], decor: [], trails: [] };
+    winds: [], wheels: [], trains: [], seesaws: [], biscuits: [], shelves: [], rides: [], gates: [], decor: [], trails: [], boards: [], boxes: [] };
   let last = '';
 
   function kind() {
@@ -114,6 +114,32 @@ export function growLevel(plan) {
     }
   }
 
+  /** A board with a box to push. The way up hangs too high for a jump from the board. `s`: the side it is on. */
+  function pushing(kind, x, up, s, row) {
+    const board = { type: 'board', x, y: -up, half: 560, still: true, row };
+    const gate = { row, kind: 'box', done: false, next: 0, from: level.way.length + 1, opens: [], side: s };
+    // `goal`: where the box is wanted; `back`: how far it goes the wrong way, with room left behind it.
+    let high = 0, start = x - s * 215;
+    gate.goal = x + s * (kind === 'spring' ? 90 : 210);
+    gate.back = x - s * 330;
+    level.boards.push(board);
+    step(board);
+    if (kind === 'drop') {
+      // On a ledge, too low for a jump to the way up; the box falls from its end to the right place.
+      high = 130;
+      gate.edge = x + s * 112;
+      level.boards.push({ type: 'board', x: x - s * 172, y: -up - high, half: 284, still: true, row, ledge: high });
+      start = x - s * 170;
+      gate.back = x - s * 250;
+    }
+    const box = { type: kind === 'spring' ? 'springchest' : 'chest', x: start, y: -up - high - 190, half: 92, tall: 190, still: true, box: true, rest: -up - 190, vy: 0, gate, bounce: kind === 'spring' };
+    level.boxes.push(box);
+    Object.assign(gate, { box, board });
+    level.gates.push(gate);
+    step(box);
+    return gate;
+  }
+
   // Gifts on the floor, the first steps.
   for (const [x, type, up, wide] of plan.gifts) level.gifts.push({ type, x, y: -up, half: wide, still: true });
   const doorway = level.gifts[0];
@@ -131,6 +157,7 @@ export function growLevel(plan) {
     // Where the way leaves this row: a whole number of jumps away.
     if (came === 'steps') at = from + way * column * 0.6;
     if (came === 'wheel') at = from + way * 500;
+    if (came === 'box') at = from + way * (380 + column * 0.8);
     const across = Math.min(wide * 0.5 + Math.abs(at), cross ? 2300 : plan.across);
     const lead = came === 'bounce' ? BESIDE : column;
     const jumps = Math.max(cross === 'melody' ? Math.ceil((2130 - lead) / column) : cross && cross !== 'garland' ? 2 : 0, Math.round((Math.min(across, wide * 0.62 - at * way) - lead) / column));
@@ -159,6 +186,14 @@ export function growLevel(plan) {
       if (Math.abs(leave - at) >= column * 0.7) fixed.push({ x: at });
       else leave = at;
     }
+    if (came === 'box') {
+      // One ornament above the box; its height is right only for somebody who stands on the box.
+      const above = ornament(plan.stairs[0], from + way * 380, up - 112, { stair: true, thread: 80 });
+      above.hookY = above.y - KINDS[plan.stairs[0]].top - 80;
+      step(above);
+      taken.push([from + way * 380 - 235, from + way * 380 + 235]);
+      fixed.push({ x: at });
+    }
     if (came === 'wheel') {
       const wheel = { wheel: true, x: from, y: -(up - plan.step / 2), radius: 215, turn: 0, way, half: 84, seats: [] };
       for (let k = 0; k < 4; k++) wheel.seats.push({ type: 'seat', of: wheel, angle: k * Math.PI / 2, half: 84, moves: true, x: from, y: wheel.y });
@@ -169,12 +204,15 @@ export function growLevel(plan) {
     }
     if (cross) crossing(cross, at, leave, way, up, row, taken, came);
 
-    const lift = !top && row % 2 === 0 ? '' : plan.lift;
+    const lift = !top && row % 2 === 0 ? '' : plan.lift, box = plan.boxes && plan.boxes[row];
     if (lift === 'seesaw') {
       // It stands on a thick branch of its own.
       level.shelves.push({ type: 'limb1', x: leave, y: -(up - 74), half: 372, limb: true, still: true, shelf: true });
       level.seesaws.push({ type: 'seesaw', seesaw: true, x: leave, y: -up, half: 205, still: true, tilt: 0.16, toss: 0, side: 1 });
       fixed.push({ x: leave, empty: true });
+    } else if (box) {
+      fixed.push({ x: leave, empty: true });
+      taken.push([leave - 725, leave + 725]);
     } else fixed.push({ x: leave, type: KINDS[lift] ? lift : undefined, leave: true });
     if (lift === 'draft') level.winds.push({ draft: true, x0: leave - 205, x1: leave + 205, y0: -(up + plan.step + (top ? 45 : 0) - 8), y1: -(up + 46), vx: 0, vy: -780, row });
 
@@ -206,9 +244,10 @@ export function growLevel(plan) {
       step(made.filter(item => item.leave)[0], 'slide');
     }
     if (lift === 'seesaw') step(level.seesaws[level.seesaws.length - 1]);
+    if (box) pushing(box, leave, up, leave > 0 ? -1 : 1, row);
     from = leave;
     rails = cross === 'train' ? way : 0;
-    came = lift ? 'bounce' : plan.wheels && plan.wheels.indexOf(row) >= 0 ? 'wheel' : 'steps';
+    came = lift ? 'bounce' : box ? 'box' : plan.wheels && plan.wheels.indexOf(row) >= 0 ? 'wheel' : 'steps';
     if (lift) at = clamp(leave, -wide, wide);
     way = leave > 0 ? -1 : leave < 0 ? 1 : -way;
   }

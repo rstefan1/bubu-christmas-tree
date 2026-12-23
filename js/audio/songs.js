@@ -267,10 +267,38 @@ export const starSong = song(0.33, 4, STAR_CHORDS.concat(STAR_CHORDS, STAR_CHORD
     if (part) audio.harp(chord[part % 3] + 12, when, 0.24, audio.music);
   }, 1);
 
+// ---- the gifts ---------------------------------------------------------------------------------
+
+// A small court dance, in F, with strings and a harpsichord-like pluck.
+const dF = [53, 57, 60], dC = [48, 58, 64], dDm = [50, 57, 65], dBb = [46, 58, 62], dGm = [43, 58, 62], dAm = [45, 60, 64];
+export const giftsSong = song(0.21, 6, [dF, dC, dDm, dAm, dBb, dF, dGm, dC, dF, dC, dDm, dAm, dBb, dC, dF, dF], [
+  [77, 2], [76, 1], [77, 1], [81, 2], [79, 2], [76, 1], [79, 1], [84, 2], [81, 2], [79, 1], [77, 1], [74, 2], [76, 2], [72, 4], [74, 2], [77, 1], [79, 1], [82, 2], [81, 2], [79, 1], [77, 1], [72, 2], [74, 1], [76, 1], [77, 1], [79, 1], [82, 2], [79, 4], [0, 2],
+  [77, 2], [76, 1], [77, 1], [81, 2], [79, 2], [76, 1], [79, 1], [84, 2], [86, 2], [84, 1], [82, 1], [81, 2], [81, 1], [82, 1], [84, 4], [86, 1], [84, 1], [82, 2], [77, 2], [79, 1], [81, 1], [82, 2], [76, 2], [77, 2], [81, 1], [79, 1], [77, 2], [77, 4], [0, 2]],
+(audio, note, when) => { audio.pluck(note, when, 0.62); audio.pluck(note + 12, when, 0.18); audio.box(note, when, 0.24, audio.music); },
+(audio, chord, part, bar, when, sings) => {
+  if (part === 0) { audio.harp(chord[0], when, 0.8, audio.music); if (bar % 2 === 0) for (const tone of chord) audio.strings(tone + 12, when, 12 * 0.21, 0.6); }
+  if (part === 2 || part === 4) { audio.pluck(chord[1], when, 0.36); audio.pluck(chord[2], when, 0.36); }
+  if (!sings && part % 2) audio.pluck(chord[(part + bar) % 3] + 12, when, 0.36);
+});
+
+// "Trei crai de la răsărit", after Anton Pann.
+const KINGS = [[62, 1], [62, 1], [62, 2], [62, 2], [67, 1], [65, 1], [64, 1], [62, 1], [60, 1.5], [59, 0.5], [60, 1], [62, 1], [64, 1], [62, 1], [60, 1], [59, 1], [57, 1.5], [55, 0.5], [59, 1], [62, 1], [60, 1], [59, 1], [57, 2],
+  [57, 1.5], [55, 0.5], [57, 1], [59, 1], [60, 3], [62, 1], [60, 1], [59, 1], [57, 2], [62, 1], [60, 1], [59, 1], [57, 1], [55, 1], [54, 1], [55, 2], [57, 2], [62, 2], [60, 1], [59, 1], [57, 2], [57, 4]];
+const kG = [43, 59, 62], kAm = [45, 57, 60], kD = [50, 57, 66], kC = [48, 55, 64];
+const KING_CHORDS = [kG, kG, kC, kAm, kC, kG, kG, kD, kAm, kC, kG, kD, kG, kC, kD, kD];
+export const kingsSong = song(0.27, 4, KING_CHORDS.concat(KING_CHORDS), higher(KINGS.slice(0, -4).concat([[59, 1], [57, 3], [57, 2]]), 12).concat(higher(KINGS.slice(0, -4).concat([[59, 1], [57, 1], [55, 4]]), 12)),
+  (audio, note, when, long) => { audio.flute(note, when, long, 0.55); audio.pluck(note, when, 0.3); },
+  (audio, chord, part, bar, when) => {
+    if (part === 0) { audio.harp(chord[0], when, 0.8, audio.music); for (const tone of chord) audio.strings(tone + 12, when, 4 * 0.27, 0.45); }
+    if (part === 2) audio.harp(chord[0] + 7, when, 0.45, audio.music);
+    if (part % 2) { audio.pluck(chord[1] + 12, when, 0.24); audio.pluck(chord[2] + 12, when, 0.24); }
+  }, 1);
+
 /** Every tree has its own tune and its own carol. */
 export const SONGS = {
   house: chain(houseSong, lordSong), forest: chain(forestSong, downSong), kitchen: chain(kitchenSong, feastSong), workshop: chain(workshopSong, todaySong),
   bells: chain(bellsSong, glorySong),
   lamps: chain(lampsSong, starSong),
+  gifts: chain(giftsSong, kingsSong),
   story: storySong, nativity: chain(newsSong, nativitySong),
 };

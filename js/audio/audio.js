@@ -196,6 +196,7 @@ export class Audio {
     else if (name === 'birds') for (let k = 0; k < 9; k++) this.noise(now + k * 0.11, 0.09, 1500, 900, 0.10, 0.8);
     else if (name === 'train') for (const [at, long] of [[0, 0.16], [0.22, 0.42]]) for (const note of [72, 76, 79]) this.tone('triangle', 440 * Math.pow(2, (note - 69) / 12), now + at, long, 0.05, into);
     else if (name === 'tune') [79, 84, 83, 84, 88, 86, 84, 81, 79, 76, 79, 84].forEach((note, k) => this.box(note, now + 0.3 + k * 0.24, 0.7, into));
+    else if (name === 'thump') { this.tone('sine', 130, now, 0.22, 0.30, into, 62); this.noise(now, 0.10, 420, 200, 0.10, 0.9); }
     else if (name === 'chime') this.bell(more, now, 0.9, into);
     else if (name === 'carillon') [86, 83, 81, 79, 78, 76, 74, 81, 79, 78, 76, 74, 71, 74, 78, 81, 86].forEach((note, k) => this.bell(note, now + k * 0.17, 0.5, into));
     else if (name === 'button') this.box(79, now, 0.4, into);
