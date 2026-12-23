@@ -13,6 +13,7 @@ import bells
 import fir
 import forest
 import gingerbread
+import lamps
 import ornaments as o
 import pack
 import rooms
@@ -72,6 +73,8 @@ def boughs(blue, green, bough=fir.bough, limb=fir.limb, night=fir.NIGHT):
 # Warm greens for the kitchen, deep ones for the workshop.
 OLIVE = dict(fir.GREEN, deep='#14240f', dark='#24401f', mid='#3f6330', light='#6b8c48', tip='#b3bf77')
 MOSS = dict(fir.GREEN, deep='#10261a', dark='#1c4430', mid='#2f6244', light='#5a8d5c', tip='#a2ba7c')
+NIGHTBLUE = dict(fir.BLUE, deep='#0b1a2c', dark='#143048', mid='#265270', light='#4a7c98', tip='#88aec0')
+NIGHTGREEN = dict(fir.GREEN, deep='#0a1e24', dark='#123a3c', mid='#235c58', light='#478678', tip='#8ab4a0')
 PINE = dict(fir.BLUE, deep='#0c2422', dark='#153f3b', mid='#266058', light='#4d8a78', tip='#90b89a')
 
 TREES = {
@@ -115,6 +118,14 @@ TREES = {
         'gift3': (bells.great_bell, 290, 264), 'bow': (o.bow, 150, bells.SILK), 'bird-up': (center, o.bird, 120, True), 'bird-down': (center, o.bird, 120, False),
         'item-sheep': (center, bells.sheep), 'item-glory': (center, bells.glory), 'item-manger': (center, workshop.manger),
         **bulbs('warm', 'amber'),
+    }),
+    'lamps': ('tree-6', {'room': (lamps.terrace,), 'floor': (lamps.mosaic,)}, boughs(NIGHTBLUE, NIGHTGREEN), {
+        **{'lamp-' + tone: (lamps.lamp, tone) for tone in lamps.GLASS}, **{'lamp-' + tone + '-on': (lamps.lamp, tone, True) for tone in lamps.GLASS},
+        'paperstar': (lamps.paper_star,), 'paperstar-on': (lamps.paper_star, True), 'moon': (lamps.moon,), 'moon-on': (lamps.moon, True), 'beacon': (lamps.beacon,), 'beacon-on': (lamps.beacon, True),
+        'glim': (lamps.glim,), 'guide': (center, lamps.guide), 'gift1': (lamps.crate,), 'gift2': (lamps.books,),
+        'gift3': (o.gift, 260, ('#0b1230', '#1b2858', '#34488a', '#6f86c0'), ('#8a5a18', '#c8922e', '#efc760', '#fff0b4'), 35), 'bow': (o.bow, 150, ('#0b1a44', '#16306c', '#2f55a4', '#7aa0dc', '#d4e4ff')),
+        'item-star': (center, lamps.sky_star), 'item-jerusalem': (center, lamps.jerusalem), 'item-book': (center, lamps.writing),
+        **bulbs('red', 'amber', 'green', 'blue'),
     }),
 }
 
