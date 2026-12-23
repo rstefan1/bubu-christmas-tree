@@ -131,9 +131,13 @@ export class Scenery {
     for (const [x, y] of hooks) this.hook(x, y);
 
     // The floor, and gifts nobody can climb.
-    this.addPaint(-1e5, -62, 1e5, 242, (pen, left, right) => {
+    this.addPaint(-1e5, -62, 1e5, 700, (pen, left, right) => {
       const w = this.floor.width;
-      for (let x = Math.floor(left / w) * w; x < right; x += w) pen.drawImage(this.floor, x, -62, w + 1, 300);
+      for (let x = Math.floor(left / w) * w; x < right; x += w) {
+        pen.drawImage(this.floor, x, -62, w + 1, 300);
+        // Tall screens see further down: the boards go on.
+        for (let y = 237; y < 700; y += 88) pen.drawImage(this.floor, 0, this.floor.height - 90, w, 90, x, y, w + 1, 90);
+      }
     });
     for (let k = 0; k < 16; k++) {
       const x = spread(-1900, 1900), name = pick(['gift1', 'gift2', 'gift3']);

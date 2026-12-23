@@ -38,6 +38,8 @@ export class View {
     this.scale = scale;
     this.width = width / scale;
     this.height = height / scale;
+    // On tall screens more of the floor is seen, so that the buttons do not hide Bubu.
+    this.below = height > width ? 440 : 205;
     this.scenery.prepare(this.gfx, Math.min(1.25, scale));
     this.follow(0, true);
   }
@@ -49,7 +51,7 @@ export class View {
     if (bubu.vy > 500) y += Math.min(240, (bubu.vy - 500) * 0.35);
     const side = Math.max(0, plan.base + 420 - this.width / 2);
     x = clamp(x, -side, side);
-    y = Math.min(y, 205 - this.height / 2);
+    y = Math.min(y, this.below - this.height / 2);
     y = Math.max(y, this.world.level.tip - 260 + this.height / 2);
     if (now) { this.x = x; this.y = y; return; }
     const px = this.x, py = this.y;
@@ -125,7 +127,7 @@ export class View {
     const k = Math.max(2300 / room.width, (this.width + 260) / room.width, (this.height + 420) / room.height);
     const side = Math.max(1, plan.base + 420 - this.width / 2), wide = room.width * k, tall = room.height * k;
     const u = clamp(this.x / side, -1, 1) * 0.5 + 0.5;
-    const low = 205 - this.height / 2, high = this.world.level.tip - 260 + this.height / 2;
+    const low = this.below - this.height / 2, high = this.world.level.tip - 260 + this.height / 2;
     const v = clamp((this.y - high) / (low - high), 0, 1);
     this.gfx.draw(room, 0, 0, room.width, room.height, k, 0, 0, k, this.left - (wide - this.width) * u, this.top - (tall - this.height) * v, 1);
   }
