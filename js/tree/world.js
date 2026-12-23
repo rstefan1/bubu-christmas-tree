@@ -19,7 +19,7 @@ export class World {
     this.bands = {};
     this.moving = [];
     this.floor = { x: 0, y: 0, half: 1e6, still: true, floor: true };
-    this.level.ornaments.concat(this.level.limbs, this.level.gifts, this.level.shelves, this.level.seesaws, this.level.biscuits, this.level.boards, this.level.boxes, ...this.level.trails.map(trail => trail.list)).forEach(item => {
+    this.level.ornaments.concat(this.level.limbs, this.level.gifts, this.level.shelves, this.level.seesaws, this.level.biscuits, this.level.boards, this.level.boxes, this.level.bridges.map(bridge => bridge.deck), ...this.level.trails.map(trail => trail.list)).forEach(item => {
       item.angle = item.turning = 0;
       const band = Math.floor(item.y / BAND);
       (this.bands[band] = this.bands[band] || []).push(item);
@@ -36,7 +36,7 @@ export class World {
     this.lit = {};                        // rows of the dark tree that shine, and since when
     for (let row = 0; row < plan.rows; row++) if (plan.dark && (kept.done || row < this.litRow())) this.lit[row] = -9;
     this.level.wheels.forEach(wheel => wheel.seats.forEach(seat => { seat.order = wheel.order; }));
-    this.movers = this.level.trains.concat(...this.level.wheels.map(wheel => wheel.seats));
+    this.movers = this.level.trains.concat(this.level.baskets, this.level.bridges.map(bridge => bridge.bar), ...this.level.wheels.map(wheel => wheel.seats));
     this.gust = 0;
     this.helper = null;
     this.falls = {};
@@ -156,6 +156,14 @@ export class World {
     for (const item of this.movers) if (Math.abs(item.x - x) < item.half + 190 && Math.abs(item.y - y) < 200) found.push(item);
     if (this.helper) found.push(this.helper);
     return found;
+  }
+
+  /** A ring she can sit down in: they are easy to catch. */
+  hoopAt(bubu) {
+    for (const hoop of this.level.hoops) {
+      if (Math.abs(hoop.x - bubu.x) < 112 && bubu.y > hoop.y - 160 && bubu.y < hoop.y + 100 && !(hoop === bubu.leftHoop && bubu.air < 1.5)) return hoop;
+    }
+    return null;
   }
 
   /** The wind at a place, if any. */
@@ -342,6 +350,34 @@ export class World {
       if (far < 1) { train.speed = 0; continue; }
       train.speed = Math.min(train.speed + 520 * time, 560, Math.sqrt(2 * 620 * far) + 12);
       this.move(train, train.x + Math.sign(left) * Math.min(far, train.speed * time), train.y);
+    }
+    for (const basket of level.baskets) {
+      // Up with her, and down again when she is gone.
+      const up = bubu.on === basket;
+      basket.away = up ? 0 : basket.away + time;
+      const left = (up ? basket.y1 : basket.away > 1.2 ? basket.y0 : basket.y) - basket.y, far = Math.abs(left);
+      if (far < 1) {
+        basket.speed = 0;
+        if (up && basket.limb) { bubu.on = basket.limb; this.happen('land', bubu, basket.limb); }
+        continue;
+      }
+      basket.speed = Math.min(basket.speed + 700 * time, 480, Math.sqrt(2 * 900 * far) + 14);
+      this.move(basket, basket.x, basket.y + Math.sign(left) * Math.min(far, basket.speed * time));
+    }
+    for (const bridge of level.bridges) {
+      const bar = bridge.bar;
+      if (bridge.open >= 1 || bubu.on !== bar) continue;
+      bridge.open = Math.min(1, bridge.open + time / 1.15);
+      this.move(bar, bar.x, mix(bar.y0, bar.y1, ease(bridge.open)));
+      if (bridge.open < 1) continue;
+      bridge.deck.gone = 0;
+      this.tell('bridge', bridge, this);
+    }
+    for (const hoop of level.hoops) {
+      const before = hoop.x;
+      hoop.angle = 0.60 * Math.sin(this.time * 1.75 + hoop.phase);
+      this.move(hoop, hoop.hookX + Math.sin(hoop.angle) * (hoop.long + hoop.seat), hoop.hookY + Math.cos(hoop.angle) * (hoop.long + hoop.seat));
+      hoop.vx = time ? (hoop.x - before) / time : 0;
     }
     for (const item of level.seesaws) {
       if (item.snap) item.snap = Math.max(0, item.snap - time);

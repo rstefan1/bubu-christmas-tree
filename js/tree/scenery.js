@@ -132,6 +132,7 @@ export class Scenery {
     for (const train of level.trains) this.track(train);
     for (const wheel of level.wheels) this.post(wheel);
     for (const board of level.boards) this.board(board);
+    for (const hoop of level.hoops) this.hook(hoop.hookX, hoop.hookY);
     for (const [x, y] of hooks) this.hook(x, y);
 
     // The floor, and gifts nobody can climb.

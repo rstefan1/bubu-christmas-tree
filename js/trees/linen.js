@@ -1,0 +1,23 @@
+// The eighth tree: straw, string and linen. A bar on a rope lets down a bridge; a basket goes up by itself.
+export default {
+  id: 8,
+  name: 'Pânză și sfoară',
+  folder: 'tree-8',
+  seed: 128,
+  rows: 16, first: 440, step: 640,
+  base: 4300, top: 430, slope: 1.22,
+  across: 2400,
+  side: 1,
+  kinds: ['stringball', 'linenheart', 'strawstar', 'spool', 'linenbird', 'jarlamp', 'redball', 'strawstar'],
+  gifts: [[-2300, 'gift1', 118, 112], [-3300, 'gift2', 150, 92], [-900, 'gift3', 145, 104], [700, 'gift2', 150, 92], [2100, 'gift1', 118, 112], [3200, 'gift3', 145, 104]],
+  lift: 'basket', stairs: ['spool', 'stringball'],
+  cross: { kind: 'bridge', rows: [2, 6, 10] },
+  bulbs: ['amber', 'warm', 'red'],
+  items: [['wing', 1], ['moon', 4], ['palm', 6]],
+  surprises: [['mouse', 4, 1, 'mouse'], ['skylamps', 9, -1]],
+  album: ['strawstar', 'stringball', 'redball', 'linenheart', 'linenbird', 'spool', 'jarlamp'],
+  found: { mouse: ['mouse', 'Surpriză: șoricelul'], skylamps: ['lantern', 'Surpriză: felinarele zburătoare'] },
+  song: 'linen',
+  intro: ['Aici totul e din pânză și sfoară.', 'Sfoara ridică și coboară lucruri.'],
+  hints: { bridge: 'Sari pe mâner! El coboară podul.', basket: 'Urcă în coș! El te duce sus.', crossed: 'Podul e gata. Treci!' },
+};

@@ -64,6 +64,24 @@ export const KINDS = {
   redbow: { top: 56, half: 104, size: 130, middle: 135, name: 'Funda roșie' },
   jack: { top: 60, half: 92, size: 135, middle: 160, bounce: true, name: 'Cutia cu arc' },
   kitten: { top: 34, half: 56, size: 140, middle: 170, name: 'Pisicuța' },
+  // Straw, string and linen
+  strawstar: { top: 82, half: 74, size: 130, middle: 158, name: 'Steaua de paie' },
+  stringball: { top: 60, half: 84, size: 126, middle: 182, name: 'Globul de sfoară' },
+  redball: { top: 54, half: 76, size: 112, middle: 163, name: 'Globul roșu de sfoară' },
+  linenheart: { top: 48, half: 92, size: 118, middle: 138, name: 'Inima de pânză' },
+  linenbird: { top: 90, half: 98, size: 120, middle: 143, name: 'Pasărea de pânză' },
+  spool: { top: 45, half: 92, size: 120, middle: 140, name: 'Mosorul' },
+  jarlamp: { top: 78, half: 62, size: 115, middle: 170, name: 'Lumânarea din borcan' },
+  mouse: { top: 72, half: 54, size: 130, middle: 165, name: 'Șoricelul de pânză' },
+  // The orchard
+  apple: { top: 66, half: 94, size: 118, middle: 168, name: 'Mărul roșu' },
+  goldapple: { top: 60, half: 86, size: 108, middle: 154, name: 'Mărul de aur' },
+  pear: { top: 57, half: 62, size: 118, middle: 190, name: 'Para' },
+  walnut: { top: 58, half: 64, size: 105, middle: 164, name: 'Nuca aurită' },
+  orange: { top: 40, half: 72, size: 110, middle: 145, name: 'Felia de portocală' },
+  cinnamon: { top: 82, half: 106, size: 110, middle: 138, name: 'Scorțișoara' },
+  hopper: { top: 70, half: 90, size: 118, middle: 180, bounce: true, name: 'Mărul săltăreț' },
+  hedgehog: { top: 84, half: 66, size: 130, middle: 170, name: 'Ariciul' },
 };
 
 /** Tones of the light around a touched ornament. */
@@ -76,4 +94,6 @@ export const LIGHTS = {
   goldbell: [1, 0.78, 0.36], silverbell: [0.75, 0.86, 1], whitebell: [1, 0.92, 0.76], chime: [1, 0.8, 0.4], trio: [1, 0.8, 0.45], whitebow: [0.9, 0.93, 1], pearl: [1, 0.9, 0.75], harp: [1, 0.8, 0.4], sash: [0.95, 0.95, 1],
   'lamp-red': [1, 0.36, 0.28], 'lamp-amber': [1, 0.72, 0.3], 'lamp-green': [0.36, 1, 0.6], 'lamp-blue': [0.36, 0.68, 1], paperstar: [1, 0.82, 0.5], moon: [1, 0.82, 0.5], beacon: [1, 0.7, 0.34],
   boxwine: [1, 0.56, 0.42], boxblue: [0.7, 0.62, 1], boxgold: [1, 0.8, 0.4], hatbox: [0.7, 0.62, 1], pouch: [0.4, 1, 0.68], velvet: [1, 0.6, 0.45], redbow: [1, 0.55, 0.45], jack: [0.8, 0.66, 1], kitten: [1, 0.76, 0.46],
+  strawstar: [1, 0.84, 0.44], stringball: [1, 0.78, 0.42], redball: [1, 0.56, 0.4], linenheart: [1, 0.86, 0.66], linenbird: [0.6, 0.8, 1], spool: [1, 0.58, 0.46], jarlamp: [1, 0.74, 0.34], mouse: [0.9, 0.84, 1],
+  apple: [1, 0.5, 0.36], goldapple: [1, 0.8, 0.38], pear: [0.76, 1, 0.42], walnut: [1, 0.8, 0.4], orange: [1, 0.66, 0.26], cinnamon: [1, 0.62, 0.38], hopper: [0.7, 1, 0.44], hedgehog: [1, 0.76, 0.5],
 };

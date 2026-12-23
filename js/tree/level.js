@@ -20,7 +20,7 @@ export function growLevel(plan) {
   const height = plan.first + plan.step * (plan.rows - 1);
   const half = up => plan.top + (plan.base - plan.top) * Math.pow(clamp(1 - up / height, 0, 1), plan.slope);
   const level = { plan, height, half, ornaments: [], limbs: [], garlands: [], gifts: [], items: [], way: [], crown: null,
-    winds: [], wheels: [], trains: [], seesaws: [], biscuits: [], shelves: [], rides: [], gates: [], decor: [], trails: [], boards: [], boxes: [] };
+    winds: [], wheels: [], trains: [], seesaws: [], biscuits: [], shelves: [], rides: [], gates: [], decor: [], trails: [], boards: [], boxes: [], baskets: [], bridges: [], hoops: [] };
   let last = '';
 
   function kind() {
@@ -99,6 +99,29 @@ export function growLevel(plan) {
       level.gates.push(ride);
       ride.order.forEach(item => step(item));
       for (const share of [0.17, 0.83]) level.decor.push({ name: 'angel', x: first + (last - first) * share, y: -(up + 455), row });
+    } else if (kind === 'bridge') {
+      // A bar that sinks under her and lets down a bridge, once or twice.
+      const first = at + way * (came === 'bounce' ? 640 : 460), last = leave - way * 300, count = Math.max(1, Math.round(Math.abs(last - first) / 1150)), long = (last - first) / count;
+      for (let k = 0; k < count; k++) {
+        const x = first + long * k, x0 = x + way * 150, x1 = first + long * (k + 1) - (k < count - 1 ? way * 150 : 0);
+        const bar = { type: 'pull', moves: true, half: 96, x, y: -up - 110, y0: -up - 110, y1: -up };
+        const deck = { type: 'bridge', still: true, x: (x0 + x1) / 2, y: -up, half: Math.abs(x1 - x0) / 2, gone: Infinity };
+        level.bridges.push({ bar, deck, open: 0, row });
+        step(bar);
+        step(deck);
+      }
+      stars(first, last, -up - 116);
+    } else if (kind === 'rings') {
+      // Wooden rings that swing on long ropes.
+      const first = at + way * (came === 'bounce' ? 690 : 520), last = leave - way * 520, count = Math.max(1, Math.round(Math.abs(last - first) / 700));
+      for (let k = 0; k <= count; k++) {
+        const one = { type: 'hoop', hoop: true, moves: true, half: 60, hookX: first + (last - first) * k / count, hookY: -up - 600, long: 400, seat: 186, phase: k * 1.9 + row, angle: 0, ride };
+        one.x = one.hookX;
+        one.y = one.hookY + one.long + one.seat;
+        level.hoops.push(one);
+        step(one);
+      }
+      stars(first, last, t => -up - 230 - 40 * Math.sin(t * Math.PI));
     } else if (kind === 'trail') {
       // Steps of light: each shows up only when the star has come above it.
       const first = at + way * (came === 'bounce' ? 640 : 460), last = leave - way * 400, count = Math.max(2, Math.round(Math.abs(last - first) / 400));
@@ -171,6 +194,7 @@ export function growLevel(plan) {
       level.limbs.push(limb);
       taken.push([at - 600, at + 600]);
       step(limb, 'bounce');
+      if (plan.lift === 'basket') level.baskets[level.baskets.length - 1].limb = limb;
     } else if (came === 'steps') {
       // Never over the rails of a train.
       const aside = rails && rails === way ? way : -way;
@@ -205,7 +229,11 @@ export function growLevel(plan) {
     if (cross) crossing(cross, at, leave, way, up, row, taken, came);
 
     const lift = !top && row % 2 === 0 ? '' : plan.lift, box = plan.boxes && plan.boxes[row];
-    if (lift === 'seesaw') {
+    if (lift === 'basket') {
+      const low = -up, high = -(up + plan.step + (top ? 45 : 0)) + 4;
+      level.baskets.push({ type: 'basket', basket: true, moves: true, half: 96, x: leave, y: low, y0: low, y1: high, speed: 0, away: 9, side: leave > 0 ? -1 : 1 });
+      fixed.push({ x: leave, empty: true });
+    } else if (lift === 'seesaw') {
       // It stands on a thick branch of its own.
       level.shelves.push({ type: 'limb1', x: leave, y: -(up - 74), half: 372, limb: true, still: true, shelf: true });
       level.seesaws.push({ type: 'seesaw', seesaw: true, x: leave, y: -up, half: 205, still: true, tilt: 0.16, toss: 0, side: 1 });
@@ -241,9 +269,11 @@ export function growLevel(plan) {
       if (way < 0) passed.reverse();
       passed.forEach(item => step(item));
     } else {
-      step(made.filter(item => item.leave)[0], 'slide');
+      const end = made.filter(item => item.leave)[0];
+      if (end) step(end, 'slide');
     }
     if (lift === 'seesaw') step(level.seesaws[level.seesaws.length - 1]);
+    if (lift === 'basket') step(level.baskets[level.baskets.length - 1]);
     if (box) pushing(box, leave, up, leave > 0 ? -1 : 1, row);
     from = leave;
     rails = cross === 'train' ? way : 0;
@@ -255,6 +285,7 @@ export function growLevel(plan) {
   const crown = { type: 'limb2', x: 0, y: -(height + plan.step + 45), half: 342, limb: true, still: true, crown: true, row: plan.rows };
   level.limbs.push(crown);
   step(crown, 'bounce');
+  if (plan.lift === 'basket') level.baskets[level.baskets.length - 1].limb = crown;
   level.crown = { x: 0, y: crown.y };
   level.tip = crown.y - 790;
 

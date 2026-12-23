@@ -151,6 +151,10 @@ const surprises = {
   meteors: () => { game.view.meteors(); surprise('meteors', 'O surpriză: stele căzătoare!'); },
   figure: () => { game.view.figure = 11; surprise('figure', 'O surpriză: o buburuză din stele!'); },
   kitten: thing => { game.view.burst(thing.x, thing.y, 30, [1, 0.8, 0.5], 380, 17); surprise('kitten', 'O surpriză: o pisicuță!', 'tune'); },
+  mouse: thing => { game.view.burst(thing.x, thing.y, 30, [1, 0.85, 0.7], 380, 17); surprise('mouse', 'O surpriză: un șoricel de pânză!', 'tune'); },
+  skylamps: () => { game.view.skylamps(); surprise('skylamps', 'O surpriză: felinare zburătoare!'); },
+  hedgehog: thing => { game.view.burst(thing.x, thing.y, 30, [1, 0.7, 0.4], 380, 17); surprise('hedgehog', 'O surpriză: un arici!', 'tune'); },
+  apples: () => { game.view.apples(); surprise('apples', 'O surpriză: plouă cu mere!'); },
   bows: () => { game.view.bows(); surprise('bows', 'O surpriză: plouă cu funde!'); },
   carillon: thing => { game.world.swing(thing.x, thing.y); surprise('carillon', 'O surpriză: toți clopoții sună!', 'carillon'); },
   musicbox: thing => { game.view.burst(thing.x, thing.y, 40, [1, 0.8, 0.5], 420, 18); surprise('musicbox', 'O surpriză: cutia cântă!', 'tune'); },
@@ -194,6 +198,10 @@ function listen(what, thing, world) {
   } else if (what === 'thump') {
     sound.effect('thump');
     view.burst(thing.x, thing.y + thing.tall, 16, [1, 0.86, 0.6], 260, 13);
+  } else if (what === 'bridge') {
+    sound.effect('thump');
+    view.burst(thing.deck.x, thing.deck.y, 26, [1, 0.86, 0.55], 380, 15);
+    advise('crossed');
   } else if (what === 'box') {
     view.burst(thing.box.x, thing.box.y, 20, [1, 0.84, 0.5], 320, 15);
     advise(thing.box.bounce ? 'spring' : 'climb');
@@ -240,6 +248,9 @@ function hint(world, thing) {
   if (next.note) advise('melody');
   if (next.type === plan.lift) advise(plan.lift);
   if (next.trail) advise('trail');
+  if (next.type === 'pull') advise('bridge');
+  if (next.basket) advise('basket');
+  if (next.hoop) advise('rings');
   if (next.box && !next.gate.done) advise(next.bounce ? 'spring' : next.gate.edge === undefined ? 'push' : 'drop');
   if (plan.id > 1 || game.hints > 5) return;
   const tell = (order, text) => { if (game.hints === order) { game.hints++; ui.caption(text, 4.5); } };

@@ -29,6 +29,7 @@ export class Bubu {
     this.gliding = false;
     this.jumped = false;
     this.locked = false;
+    this.leftHoop = null;       // the ring she jumped from
     this.rest = 0;
     this.left = 0;
   }
@@ -67,7 +68,12 @@ export class Bubu {
     if (this.on) {
       this.air = 0;
       this.rest = Math.abs(this.vx) < 20 ? this.rest + t : 0;
-      if (Math.abs(this.x - this.world.surfaceX(this.on)) > this.on.half + EDGE) {
+      if (this.on.hoop) {
+        // She sits in the ring and swings with it.
+        this.x = this.on.x;
+        this.y = this.on.y;
+        this.vx = 0;
+      } else if (Math.abs(this.x - this.world.surfaceX(this.on)) > this.on.half + EDGE) {
         this.fallFrom = this.y;
         this.on = null;
         this.vy = 0;
@@ -77,6 +83,17 @@ export class Bubu {
 
     if (this.wish < EARLY && (this.on || (this.air < LATE && !this.jumped))) { if (this.on && this.on.seesaw) this.throwUp(this.on); else this.jump(JUMP); }
     if (this.on) return;
+    const hoop = this.vy > -900 && this.world.hoopAt(this);
+    if (hoop) {
+      this.x = hoop.x;
+      this.y = hoop.y;
+      this.vx = this.vy = 0;
+      this.on = hoop;
+      this.jumped = this.gliding = false;
+      this.squash = -0.2;
+      this.world.happen('land', this, hoop);
+      return;
+    }
 
     if (wind) {
       // The wind carries her: straight up, or along its line.
@@ -102,6 +119,8 @@ export class Bubu {
 
   jump(speed, quiet) {
     if (this.on) this.fallFrom = this.y;
+    this.leftHoop = this.on && this.on.hoop ? this.on : null;
+    if (this.leftHoop) this.vx = clamp(this.on.vx * 0.7 + this.look * 380, -RUN, RUN);
     this.on = null;
     this.vy = -speed;
     this.jumped = true;

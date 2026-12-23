@@ -1,0 +1,23 @@
+// The ninth tree: apples, nuts and wooden rings that swing. She sits in a ring and jumps to the next one.
+export default {
+  id: 9,
+  name: 'Livada',
+  folder: 'tree-9',
+  seed: 140,
+  rows: 16, first: 440, step: 640,
+  base: 4300, top: 430, slope: 1.22,
+  across: 2400,
+  side: 1,
+  kinds: ['apple', 'walnut', 'orange', 'goldapple', 'cinnamon', 'pear', 'apple', 'walnut'],
+  gifts: [[-2300, 'gift1', 130, 120], [-3300, 'gift2', 170, 80], [-900, 'gift3', 146, 134], [700, 'gift2', 170, 80], [2100, 'gift1', 130, 120], [3200, 'gift3', 146, 134]],
+  lift: 'hopper', stairs: ['cinnamon', 'goldapple'],
+  cross: { kind: 'rings', rows: [2, 6, 10] },
+  bulbs: ['red', 'amber', 'green', 'warm'],
+  items: [['sandals', 1], ['home', 4], ['sprout', 6]],
+  surprises: [['hedgehog', 4, 1, 'hedgehog'], ['apples', 9, -1]],
+  album: ['apple', 'goldapple', 'pear', 'walnut', 'orange', 'cinnamon', 'hopper'],
+  found: { hedgehog: ['hedgehog', 'Surpriză: ariciul'], apples: ['apple', 'Surpriză: ploaia de mere'] },
+  song: 'orchard',
+  intro: ['Miroase a mere și a nuci!', 'Inelele se leagănă ca un scrânciob.'],
+  hints: { rings: 'Sari în inel! Apoi sari în următorul.', hopper: 'Mărul verde te aruncă sus!' },
+};

@@ -25,8 +25,8 @@ export function climb(plan, clumsy, watch) {
     } else if (!bubu.ride) jump = bubu.vy < 0 || Math.abs(dx) > 90;
     if (on) {
       const rise = bubu.y - spot.y;
-      // On a train until it stops, on the see-saw until it throws, on the wheel until it is high; and a seat must come first.
-      if ((on.train && Math.abs(on.goal - on.x) > 2) || on.seesaw) { aim = 0; jump = false; }
+      // On a train until it stops, on the see-saw until it throws, on the wheel until it is high, in the basket; and a seat must come first.
+      if ((on.train && Math.abs(on.goal - on.x) > 2) || on.seesaw || on.basket) { aim = 0; jump = false; }
       if (on.type === 'seat' && (rise > 290 || Math.abs(dx) > 640)) { aim = 0; jump = false; }
       if (next.surface.wheel && (rise > 290 || rise < -40 || Math.abs(dx) > 150)) { aim = Math.abs(bubu.x - world.surfaceX(on)) > 20 ? Math.sign(world.surfaceX(on) - bubu.x) : 0; jump = false; }
       if (next.surface.train && Math.abs(dx) > 700) { aim = 0; jump = false; }

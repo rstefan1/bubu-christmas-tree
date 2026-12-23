@@ -109,4 +109,37 @@ export const STORIES = {
     ],
     names: { gold: 'Aurul', incense: 'Tămâia', myrrh: 'Smirna' },
   },
+  8: {
+    title: 'Fuga în Egipt',
+    things: ['wing', 'moon', 'palm'],
+    steps: [
+      { needs: 'wing', ask: 'Cine i-a vorbit lui Iosif în vis?', scenes: [
+        { picture: 1, text: 'Îngerul i-a vorbit lui Iosif în vis:', from: 'Matei 2, 13' },
+        { picture: 1, text: '„Ia Pruncul și pe mama Lui!”', from: 'Matei 2, 13' },
+        { picture: 1, text: '„Fugi în Egipt și stai acolo!”', from: 'Matei 2, 13' }] },
+      { needs: 'moon', ask: 'Când au plecat ei la drum?', scenes: [
+        { picture: 2, text: 'Iosif s-a sculat noaptea.', from: 'Matei 2, 14' },
+        { picture: 2, text: 'A luat Pruncul și pe mama Lui.', from: 'Matei 2, 14' }] },
+      { needs: 'palm', ask: 'Unde cresc palmieri?', scenes: [
+        { picture: 3, text: 'Au plecat în Egipt.', from: 'Matei 2, 14' },
+        { picture: 4, text: 'Au stat acolo până la moartea lui Irod.', from: 'Matei 2, 15' }] },
+    ],
+    names: { wing: 'Aripa îngerului', moon: 'Noaptea', palm: 'Palmierul' },
+  },
+  9: {
+    title: 'Întoarcerea în Nazaret',
+    things: ['sandals', 'home', 'sprout'],
+    steps: [
+      { needs: 'sandals', ask: 'Cu ce pornești la drum?', scenes: [
+        { picture: 1, text: 'Îngerul i-a vorbit iar lui Iosif în vis:', from: 'Matei 2, 19' },
+        { picture: 1, text: '„Mergi în pământul lui Israel!”', from: 'Matei 2, 20' },
+        { picture: 2, text: 'Iosif a luat Pruncul și pe mama Lui.', from: 'Matei 2, 21' }] },
+      { needs: 'home', ask: 'Unde locuiește o familie?', scenes: [
+        { picture: 3, text: 'Au venit și au locuit în Nazaret.', from: 'Matei 2, 23' }] },
+      { needs: 'sprout', ask: 'Ce crește puțin câte puțin?', scenes: [
+        { picture: 4, text: 'Copilul creștea și Se întărea cu duhul.', from: 'Luca 2, 40' },
+        { picture: 4, text: 'Harul lui Dumnezeu era asupra Lui.', from: 'Luca 2, 40' }] },
+    ],
+    names: { sandals: 'Sandalele', home: 'Casa', sprout: 'Planta care crește' },
+  },
 };

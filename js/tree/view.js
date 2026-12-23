@@ -144,6 +144,16 @@ export class View {
     for (let k = 0; k < 42; k++) this.fly('bow', this.left + this.width * Math.random(), this.top - 90, { vy: 190 + Math.random() * 130, fall: 30, spin: (Math.random() - 0.5) * 1.6, sway: 0.3, phase: k, age: -k * 0.10, long: 6.5, size: 0.34 + Math.random() * 0.3 });
   }
 
+  /** It rains with apples. */
+  apples() {
+    for (let k = 0; k < 40; k++) this.fly(['apple', 'goldapple', 'pear'][k % 3], this.left + this.width * Math.random(), this.top - 120, { vy: 240 + Math.random() * 160, fall: 90, spin: (Math.random() - 0.5) * 2.4, age: -k * 0.10, long: 5, size: 0.30 + Math.random() * 0.12 });
+  }
+
+  /** Small lamps that rise into the sky. */
+  skylamps() {
+    for (let k = 0; k < 24; k++) this.fly('lantern', this.left + this.width * Math.random(), this.top + this.height + 60, { vy: -170 - Math.random() * 110, vx: (Math.random() - 0.5) * 40, sway: 0.12, phase: k, age: -k * 0.22, long: 8, size: 0.42 + Math.random() * 0.3, light: WARM });
+  }
+
   /** Falling stars. */
   meteors() {
     for (let k = 0; k < 16; k++) this.fly('guide', this.left + this.width * (0.2 + Math.random() * 1.1), this.top - 80 - Math.random() * 200, { vx: -520 - Math.random() * 260, vy: 430 + Math.random() * 160, age: -k * 0.28, long: 2.6, size: 0.24 + Math.random() * 0.2, trail: true });
@@ -225,6 +235,46 @@ export class View {
       const x = mix(item.toss ? item.bear : to, to, part), hop = item.toss ? Math.sin(Math.PI * part) * 210 : 0;
       if (!item.toss) item.bear = to;
       this.sprite('bear', item.x + x, item.y + Math.tan(item.tilt) * x - hop, 0.95, item.tilt, 1, item.side < 0);
+    }
+    for (const basket of level.baskets) {
+      // Two pulleys: on one side the basket, on the other its weight.
+      const top = basket.y1 - 330, x = basket.x, wx = x + basket.side * 190, turn = (basket.y - basket.y0) / 40;
+      if (x < this.left - 500 || x > this.left + this.width + 500 || top > this.top + this.height + 100 || basket.y0 < this.top - 300) continue;
+      const wy = basket.y1 - 190 + (basket.y0 - basket.y);
+      for (const px of [x, wx]) this.thread(px, top - 130, px, top);
+      this.thread(x, top - 26, wx, top - 26);
+      this.thread(x, top, x, basket.y - 182);
+      this.thread(wx, top, wx, wy);
+      this.sprite('weight', wx, wy, 1, 0);
+      this.sprite('pulley', x, top, 0.62, turn);
+      this.sprite('pulley', wx, top, 0.62, turn);
+      this.sprite('basket', x, basket.y, 1, 0);
+    }
+    for (const bridge of level.bridges) {
+      const { bar, deck } = bridge, top = bar.y1 - 500;
+      if (deck.x + deck.half < this.left - 500 || deck.x - deck.half > this.left + this.width + 500 || !(deck.y > this.top - 100 && top < this.top + this.height + 100)) continue;
+      const slope = 1.32 * (1 - bridge.open * bridge.open * (3 - 2 * bridge.open)), cos = Math.cos(slope), sin = Math.sin(slope), many = Math.max(1, Math.round(deck.half / 118)), size = deck.half / many / 120;
+      for (const side of [-1, 1]) {
+        // One leaf from every side; ropes hold their ends.
+        const hinge = deck.x + side * deck.half, ex = hinge - side * cos * deck.half, ey = deck.y - sin * deck.half;
+        this.thread(hinge, top - 90, hinge, top);
+        this.thread(hinge, top, ex, ey + 6);
+        this.thread(hinge, top, hinge, deck.y + 12);
+        for (let k = 0; k < many; k++) this.sprite('deck', hinge - side * cos * deck.half * k / many, deck.y - sin * deck.half * k / many, size, side * slope, 1, side > 0);
+        this.sprite('pulley', hinge, top, 0.55, side * bridge.open * 5);
+      }
+      this.thread(bar.x, top - 24, deck.x + (deck.x > bar.x ? 1 : -1) * deck.half, top - 24);
+      this.thread(bar.x, top - 90, bar.x, top);
+      this.thread(bar.x, top, bar.x, bar.y - 178);
+      this.sprite('pulley', bar.x, top, 0.62, bridge.open * 6);
+      if (!bridge.open) this.gfx.glow(bar.x, bar.y, 190, GOLD, 0.45 + 0.2 * Math.sin(t * 4));
+      this.sprite('pull', bar.x, bar.y, 1, 0);
+    }
+    for (const hoop of level.hoops) {
+      if (!this.seen(hoop.x, hoop.y - 200, 500)) continue;
+      const x = hoop.hookX + Math.sin(hoop.angle) * hoop.long, y = hoop.hookY + Math.cos(hoop.angle) * hoop.long;
+      this.thread(hoop.hookX, hoop.hookY + 8, x, y);
+      this.sprite('hoop', x, y, 1, -hoop.angle);
     }
     for (const box of level.boxes) {
       if (!this.seen(box.x, box.y, 300)) continue;
@@ -493,6 +543,7 @@ export class View {
           turn -= a * way;
         }
         if (one.trail && Math.random() < 0.5) this.effects.push({ x, y, vx: 0, vy: 0, age: 0, long: 1.2, color: GOLD, size: 15, fall: 30 });
+        if (one.light) gfx.glow(x, y + 110 * one.size, 210 * one.size, one.light, 0.7 * Math.min(1, one.long - one.age));
         this.sprite(one.pic, x, y, one.size, turn, Math.min(1, (one.long - one.age) * 3, one.age * 5) * (one.alpha || 1), one.flip);
         continue;
       }
