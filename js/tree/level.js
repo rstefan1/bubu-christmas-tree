@@ -5,10 +5,11 @@
 // The main way crosses the rows from one side to the other; the rest is for those who like to explore.
 //
 // x is 0 at the trunk; y is 0 on the floor and negative above it.
-import { random, clamp } from '../core/random.js';
+import { random, clamp, mix } from '../core/random.js';
 import { KINDS } from './kinds.js';
 
-const COLUMN = 412;       // from one ornament of a row to the next
+const LOW = 680, HIGH = 520;   // from one ornament of a row to the next: airy at the foot, closer near the top
+const BESIDE = 700;            // from the middle of a thick branch to the ornament next to it
 
 export function growLevel(plan) {
   const next = random(plan.seed);
@@ -48,32 +49,36 @@ export function growLevel(plan) {
     const wide = half(up);
     const slide = plan.garlands.indexOf(row) >= 0;
     const top = row === plan.rows - 1;
-    // Where the way leaves this row.
-    if (came === 'steps') at = from + way * 330;
+    const column = mix(LOW, HIGH, up / height), stair = column * 0.5;
+    // Where the way leaves this row: a whole number of jumps away.
+    if (came === 'steps') at = from + way * column * 0.6;
     const across = Math.min(wide * 0.5 + Math.abs(at), slide ? 2300 : plan.across);
-    let leave = top ? 0 : clamp(at + way * Math.max(COLUMN, across), -wide * 0.62, wide * 0.62);
-    if (Math.abs(leave - at) < COLUMN * 0.9 && !top) leave = at + way * COLUMN * (Math.abs(at + way * COLUMN) > wide ? -1 : 1);
+    const lead = came === 'bounce' ? BESIDE : column;
+    const jumps = Math.max(0, Math.round((Math.min(across, wide * 0.62 - at * way) - lead) / column));
+    let leave = top ? 0 : at + way * (lead + jumps * column);
+    if (!top && Math.abs(leave) > wide) leave = at - way * lead;
     const taken = [];           // stretches of the row that stay free: [from, to]
     const fixed = [];           // ornaments whose place is decided: {x, type}
 
     if (came === 'bounce') {
       const limb = { type: row % 4 ? 'limb1' : 'limb2', x: at, y: -up, half: row % 4 ? 372 : 342, limb: true, still: true, row };
       level.limbs.push(limb);
-      taken.push([at - 560, at + 560]);
+      taken.push([at - 600, at + 600]);
       step(limb, 'bounce');
     } else if (came === 'steps') {
-      const first = ornament('bell', from + way * -230, up - plan.step + 188, { stair: true });
-      const second = ornament('ivory', from - way * 6, up - plan.step + 372, { stair: true, thread: 70 });
+      const first = ornament('bell', from - way * stair, up - plan.step * 0.66, { stair: true });
+      const second = ornament('ivory', from - way * 6, up - plan.step * 0.33, { stair: true, thread: 70 });
       second.hookY = second.y - KINDS.ivory.top - 70;
       step(first);
       step(second);
-      taken.push([from - 270, from + 270]);
-      if (Math.abs(leave - at) >= COLUMN * 0.86) fixed.push({ x: at });
+      const aside = from - way * (stair + 230);
+      taken.push([Math.min(aside, from - 270), Math.max(aside, from + 270)]);
+      if (Math.abs(leave - at) >= column * 0.7) fixed.push({ x: at });
       else leave = at;
     }
     if (slide) {
       // A garland to slide on, from above the branch to the place where the row is left.
-      const start = at + way * 150, end = leave - way * 150, rise = up + 232, low = up + 96;
+      const start = at + way * 150, end = leave - way * 150, rise = up + 250, low = up + 96;
       const points = [];
       for (let k = 0; k <= 40; k++) {
         const t = k / 40;
@@ -89,16 +94,17 @@ export function growLevel(plan) {
 
     // The rest of the row, on both sides of the fixed ornaments.
     const columns = [];
-    const free = x => Math.abs(x) <= wide && fixed.every(f => Math.abs(f.x - x) > COLUMN * 0.86) &&
-      taken.every(([a, b]) => x < a || x > b) && columns.every(c => Math.abs(c.x - x) > COLUMN * 0.86);
+    const free = x => Math.abs(x) <= wide && fixed.every(f => Math.abs(f.x - x) > column * 0.86) &&
+      taken.every(([a, b]) => x < a || x > b) && columns.every(c => Math.abs(c.x - x) > column * 0.86);
     for (const f of fixed) columns.push({ x: f.x, type: f.type, fixed: true, leave: f.leave });
-    for (const f of fixed.slice()) {
-      for (const side of [-1, 1]) for (let x = f.x + side * COLUMN; Math.abs(x) <= wide; x += side * COLUMN) if (free(x)) columns.push({ x });
+    if (came === 'bounce') for (const side of [-1, 1]) if (free(at + side * BESIDE)) columns.push({ x: at + side * BESIDE });
+    for (const f of fixed) {
+      for (const side of [-1, 1]) for (let x = f.x + side * column; Math.abs(x) <= wide; x += side * column) if (free(x)) columns.push({ x });
     }
     for (let x = -wide; x <= wide; x += 40) if (free(x)) columns.push({ x });
     columns.sort((a, b) => a.x - b.x);
-    const made = columns.map(column => ornament(column.type || kind(), column.x + (column.fixed ? 0 : spread(-22, 22)),
-      up + (column.fixed ? 0 : spread(-46, 46)), { row, leave: column.leave }));
+    const made = columns.map(place => ornament(place.type || kind(), place.x + (place.fixed ? 0 : spread(-30, 30)),
+      up + (place.fixed ? 0 : spread(row ? -64 : 0, 64)), { row, leave: place.leave }));
 
     // The way through the row.
     if (!slide) {
@@ -115,11 +121,11 @@ export function growLevel(plan) {
     way = leave > 0 ? -1 : leave < 0 ? 1 : -way;
   }
 
-  const crown = { type: 'limb2', x: 0, y: -(height + 585), half: 342, limb: true, still: true, crown: true, row: plan.rows };
+  const crown = { type: 'limb2', x: 0, y: -(height + plan.step + 45), half: 342, limb: true, still: true, crown: true, row: plan.rows };
   level.limbs.push(crown);
   step(crown, 'bounce');
   level.crown = { x: 0, y: crown.y };
-  level.tip = crown.y - 640;
+  level.tip = crown.y - 790;
 
   // Two bouncing globes must not wait next to each other, and none in the middle of the way by mistake.
   level.ornaments.forEach((item, id) => { item.id = id; });
@@ -137,8 +143,9 @@ export function growLevel(plan) {
   level.limbs.forEach((limb, order) => { if (!limb.crown) limb.lantern = order; });
   plan.surprises.forEach(([what, row, side, type]) => {
     const passed = level.way.map(node => node.surface);
-    const choice = level.ornaments.filter(item => item.row === row && !item.leave && passed.indexOf(item) < 0 && item.x * side > 0)
-      .sort((a, b) => Math.abs(b.x) - Math.abs(a.x))[1];
+    // Off the way, towards the end of its row; a row above or below will do when this one has none.
+    const choice = [0, 1, -1, 2, -2].map(more => level.ornaments.filter(item => item.row === row + more && !item.leave && !item.surprise && passed.indexOf(item) < 0 && item.x * side > 0)
+      .sort((a, b) => Math.abs(b.x) - Math.abs(a.x))).map(list => list[1] || list[0]).filter(Boolean)[0];
     if (!choice) return;
     choice.surprise = what;
     if (type) {

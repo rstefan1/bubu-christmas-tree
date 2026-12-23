@@ -1,7 +1,7 @@
 // How Bubu moves: she walks, jumps, glides on her small wings and slides on garlands.
 import { clamp } from '../core/random.js';
 
-const GRAVITY = 2550, RUN = 545, JUMP = 1250, BOUNCE = 1880;
+const GRAVITY = 2550, RUN = 610, JUMP = 1400, BOUNCE = 2060;
 const GLIDE = 235, FALL = 1150;       // the fastest she comes down, with and without wings
 const LATE = 0.13, EARLY = 0.16;      // a jump asked for a bit too late or too early still counts
 const EDGE = 46;                      // how far over the edge her feet still hold

@@ -8,7 +8,7 @@ export const KINDS = {
   plum: { top: 62, half: 90, size: 134, middle: 185, name: 'Globul mov' },
   ivory: { top: 55, half: 80, size: 118, middle: 163, name: 'Globul alb' },
   blue: { top: 64, half: 98, size: 138, middle: 190, bounce: true, name: 'Globul săltăreț' },
-  bell: { top: 52, half: 74, size: 100, middle: 140, ring: true, name: 'Clopoțelul' },
+  bell: { top: 52, half: 74, size: 100, middle: 140, name: 'Clopoțelul' },
   house: { top: 55, half: 134, size: 165, middle: 190, name: 'Căsuța' },
 };
 

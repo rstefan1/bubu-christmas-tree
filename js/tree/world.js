@@ -6,7 +6,7 @@ import { KINDS } from './kinds.js';
 import { growLevel } from './level.js';
 
 const BAND = 300;             // surfaces are kept in bands of this height
-const LOST = 1000;            // falling further than this brings the snowflake
+const LOST = 1150;            // falling further than this brings the snowflake
 const SWING = 15, DAMP = 1.5; // of the ornaments on their threads
 
 export class World {
@@ -178,7 +178,7 @@ export class World {
     let least = Infinity;
     steps.concat(way).forEach((node, k) => {
       const rise = y - node.y;
-      if (rise > 270 || node.surface.floor) return;
+      if (rise > 330 || node.surface.floor) return;
       const away = Math.abs(node.x - this.bubu.x) + Math.abs(rise) * (rise < 0 ? 3 : 1) - k * 4;
       if (away < least) { least = away; this.goal = node; }
     });
