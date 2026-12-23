@@ -6,13 +6,17 @@ Without a script the trees are climbed by the bot. Needs Playwright.
 import glob
 import json
 import os
+import socket
 import subprocess
 import sys
 import time
 
 from playwright.sync_api import sync_playwright
 
-PORT = 8931
+# A free port, so that several checks can run at the same time.
+with socket.socket() as probe:
+    probe.bind(('localhost', 0))
+    PORT = probe.getsockname()[1]
 # Any browser that Playwright downloaded before will do.
 SHELL = sorted(glob.glob(os.path.expanduser('~/.cache/ms-playwright/chromium_headless_shell-*/*/*headless*shell')))
 CLIMB = '''async () => {
