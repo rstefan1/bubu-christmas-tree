@@ -224,3 +224,25 @@ def floor(width=1024, height=300, seed=130):
             py = top + (low - top) * row
             sheet.poly([(cx - 12, py + 7), (cx, py - 7), (cx + 12, py + 7)], hexa('#d9a748'))
     return sheet.picture()[..., :3]
+
+
+def nook(width=960, height=600, seed=7):
+    """The little room inside the house that hangs in the tree."""
+    sheet = Sheet(width, height, 1)
+    x, y = sheet.grid()
+    wall = .62 + noise(height, width, 160, seed, 1.4, 4) * .05 - .20 * smooth(.35, 0, y / height)
+    shaded(sheet, np.ones_like(x), wall, ('#3a2a26', '#6b5140', '#a08263', '#d0b083', '#ecd3a4'), seed, .05, .02)
+    window(sheet, width * .09, height * .24, width * .20, height * .36)
+    plates(sheet, width * .375, height * .40, width * .27)
+    stove(sheet, width * .74, height * .20, width * .20, height * .60)
+    chest(sheet, width * .36, height * .60, width * .28, height * .20)
+    plank(sheet, box(0, 0, width, height * .10), .36, seed + 70)
+    for k in range(5):
+        plank(sheet, box(width * (.03 + .22 * k), 0, width * (.07 + .22 * k), height * .13), .48, seed + 80 + k, along=False)
+    for k in range(4):
+        plank(sheet, box(0, height * (.80 + .05 * k), width, height * (.85 + .05 * k)), .38 + .03 * k, seed + 100 + k)
+    picture = sheet.picture()[..., :3].copy()
+    glow(picture, width * .84, height * .72, width * .34, hexa('#ff9438'), .55)
+    glow(picture, width * .19, height * .45, width * .26, hexa('#7f86c4'), .22)
+    glow(picture, width * .50, height * .10, width * .42, hexa('#ffce80'), .45)
+    return picture

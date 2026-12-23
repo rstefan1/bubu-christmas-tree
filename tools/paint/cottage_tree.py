@@ -63,7 +63,7 @@ SPRITES = {
     'item-wing': (center, o.wing, 150), 'item-house': (center, o.clay_house, 150), 'item-scroll': (center, o.scroll, 140),
     **{'bulb-' + name: (o.bulb, 62, tones) for name, tones in o.BULBS.items()},
 }
-ROOMS = {'room': (rooms.tall_room,), 'floor': (rooms.floor,), 'trunk': (fir.trunk, 210, 512, 5, fir.BLUE, .35)}
+ROOMS = {'room': (rooms.tall_room,), 'nook': (rooms.nook,), 'floor': (rooms.floor,), 'trunk': (fir.trunk, 210, 512, 5, fir.BLUE, .35)}
 
 
 def paint(job):
@@ -91,6 +91,7 @@ def main():
         pack.places_module(os.path.join(ASSETS, folder, name + '.js'), places)
     pack.write(os.path.join(ASSETS, 'tree-1'), 'room', done['room'], 80)
     pack.write(os.path.join(ASSETS, 'tree-1'), 'floor', done['floor'], 80)
+    pack.write(os.path.join(ASSETS, 'tree-1'), 'nook', done['nook'], 84)
 
 
 if __name__ == '__main__':
