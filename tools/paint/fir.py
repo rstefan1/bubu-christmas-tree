@@ -116,3 +116,42 @@ def trunk(width, height, seed=5, palette=BLUE, light=.5):
     edge = noise(w, h, 40, seed + 2, 4, 2).T * .05
     sheet.lay(color, smooth(1.0, .95, np.abs(u) + edge))
     return sheet.picture()
+
+
+def limb(length=760, palette=GREEN, seed=41, light=.75):
+    """A thick branch to walk on. Returns the picture and the middle of its upper side."""
+    rng = np.random.default_rng(seed)
+    tone = colors(palette)
+    thick, pad = 40, 70
+    sheet = Sheet(length + pad * 2, 330)
+    top = 96
+    span = np.linspace(0, 1, 60)
+    upper = np.stack([pad + length * span, top + 3 * np.sin(span * 9) + 26 * np.abs(span * 2 - 1) ** 6], 1)
+    # Behind the wood: short twigs that look up a little; below it: longer ones.
+    def row(count, low, high, reach, here, start):
+        places = np.linspace(.02, .98, count) + rng.normal(0, .012, count)
+        rng.shuffle(places)
+        for t in places:
+            t = float(np.clip(t, 0, 1))
+            at = np.array([pad + length * t, top + start])
+            way = np.radians(rng.uniform(low, high))
+            way = np.pi - way if t < .5 else way
+            far = reach * rng.uniform(.7, 1.15)
+            end = at + far * np.array([np.cos(way), np.sin(way)])
+            twig(sheet, curve([at, (at + end) / 2 + (0, far * .05), end], 12), 27, 3.2, tone, rng, here)
+    row(26, -46, -18, 62, light * .8, 12)
+    row(34, 24, 74, 150, light * .55, thick * .6)
+    row(22, 8, 40, 110, light * .9, thick * .7)
+    h, w = sheet.alpha.shape
+    x, y = sheet.grid()
+    body = np.concatenate([upper, (upper + (0, 1) * (thick * (1 - .45 * np.abs(span * 2 - 1) ** 3))[:, None])[::-1]])
+    depth = (y - top) / thick
+    bark = noise(h, w, 15, seed + 1, 8, 4)
+    color = mix(hexa('#8a6448'), hexa('#2c1d16'), np.clip(depth * .95 + bark * .28, 0, 1)[..., None])
+    color = mix(color, hexa('#d8ac78'), (smooth(.26, .06, depth) * (.62 + .3 * bark))[..., None])
+    sheet.lay(np.clip(color, 0, 1), sheet.mask(body))
+    for t, turn in ((0, 1), (1, -1)):
+        d = np.hypot((x - pad - length * t) / 9, (y - top - 42) / 13)
+        sheet.lay(mix(hexa('#d3a878'), hexa('#8a5f40'), (.5 + .5 * np.cos(d * 9))[..., None]), smooth(1.05, .95, d))
+    row(9, 20, 60, 74, light, thick * .85)
+    return sheet.picture(), (pad + length / 2, top)
