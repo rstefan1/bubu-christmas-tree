@@ -9,8 +9,6 @@ export class Audio {
     this.context = null;
     this.on = true;
     this.song = null;
-    this.ladder = 0;
-    this.lastStar = 0;
   }
 
   /** Browsers allow sound only after a touch or a key. */
@@ -142,23 +140,10 @@ export class Audio {
 
   // ---- effects ------------------------------------------------------------------------------
 
-  effect(name, value) {
+  effect(name) {
     if (!this.context || !this.on || this.context.state !== 'running') return;
     const now = this.context.currentTime, into = this.effects;
-    if (name === 'jump') this.tone('sine', 300, now, 0.15, 0.13, into, 560);
-    else if (name === 'land') this.tone('sine', 190, now, 0.10, 0.16 * (value || 1), into, 95);
-    else if (name === 'bounce') { this.tone('triangle', 190, now, 0.42, 0.24, into, 760); this.box(84, now + 0.06, 0.4, into); }
-    else if (name === 'glide') this.noise(now, 0.3, 900, 1700, 0.05);
-    else if (name === 'star') {
-      // Stars gathered quickly, one after another, climb a ladder of notes.
-      this.ladder = now - this.lastStar < 3.2 ? Math.min(this.ladder + 1, 14) : 0;
-      this.lastStar = now;
-      const note = 72 + LADDER[this.ladder % 5] + 12 * Math.floor(this.ladder / 5);
-      this.box(note, now, 0.75, into);
-      this.box(note + 7, now + 0.07, 0.4, into);
-    } else if (name === 'count') this.box(96, now, 0.22, into);
-    else if (name === 'bell') for (const [ratio, volume] of [[1, 0.13], [2.76, 0.07], [5.4, 0.04], [1.5, 0.05]]) this.tone('sine', 880 * ratio, now, 1.1 / Math.sqrt(ratio), volume, into);
-    else if (name === 'ride') { this.noise(now, 1.5, 700, 3000, 0.05, 2); for (let k = 0; k < 6; k++) this.box(74 + LADDER[k % 5] + 12 * Math.floor(k / 5), now + k * 0.13, 0.3, into); }
+    if (name === 'ride') { this.noise(now, 1.5, 700, 3000, 0.05, 2); for (let k = 0; k < 6; k++) this.box(74 + LADDER[k % 5] + 12 * Math.floor(k / 5), now + k * 0.13, 0.3, into); }
     else if (name === 'lantern') [60, 67, 72, 76].forEach((note, k) => this.harp(note, now + k * 0.09, 0.8, into));
     else if (name === 'item') [67, 72, 76, 79, 84].forEach((note, k) => this.box(note, now + k * 0.11, 0.8, into));
     else if (name === 'rescue') [84, 81, 79, 76, 79, 84].forEach((note, k) => this.box(note, now + k * 0.2, 0.32, into));
