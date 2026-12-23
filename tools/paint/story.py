@@ -770,9 +770,9 @@ def god_with_us():
         crib(s, 316, 404, 186, 60)
         straw(s, 322, 386, 174, 22, 43)
         child(s, 360, 378, 140)
-        reclining(s, 318, 540, 340)
+        reclining(s, 296, 516, 310)
         # Joseph sits apart and thinks, as in the icon.
-        f = Figure(s, 548, 706, 330, -1)
+        f = Figure(s, 492, 664, 296, -1)
         rock = f.at([(-1.5, -1.5), (.4, -1.7), (1.2, -1.2), (1.6, .1), (-1.8, .1)])
         gx, gy = s.grid()
         shaded(s, s.mask(rock), .60 - .004 * (gy - 620), ('#33262e', '#66504c', '#9f8064', '#d2b085'), 44, .08)
