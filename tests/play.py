@@ -38,6 +38,7 @@ try:
         page.wait_for_function('tree.game.mode === "play"', timeout=30000)
         check('introduction leads to the tree', page.evaluate('tree.sound.context !== null && tree.sound.song !== null'), 'with music')
         page.wait_for_timeout(800)
+        check('the keys are drawn', page.is_visible('#keys .key.space'))
         x0, y0 = page.evaluate(WHERE)[:2]
         page.keyboard.down('ArrowRight')
         page.wait_for_timeout(700)
@@ -50,6 +51,8 @@ try:
         y1 = page.evaluate(WHERE)[1]
         check('space jumps', y1 < y0 - 100, (y0, y1))
         page.keyboard.up('Space')
+        page.wait_for_timeout(1500)
+        check('the drawn keys leave when they were tried', not page.is_visible('#keys'))
         # Along the way by itself, with the same questions as a player's.
         page.evaluate('''() => { const w = tree.game.world, node = w.level.way[2]; w.bubu.reset(node.x, node.y - 60); }''')
         try:
@@ -80,6 +83,38 @@ try:
         page.wait_for_selector('.nook', timeout=5000)
         page.click('text=Înapoi în brad')
         check('in and out of the little house', page.evaluate('tree.game.mode') == 'play')
+        # Home and back, then the next tree, which opens only after this one.
+        page.click('#home')
+        page.wait_for_function('tree.game.mode === "title"', timeout=9000)
+        check('the house leads to the menu', page.locator('.tree.open').count() == 1, 'one tree open')
+        page.wait_for_timeout(600)
+        page.click('text=Continuă')
+        page.wait_for_function('tree.game.mode === "play"', timeout=30000)
+        page.wait_for_timeout(700)
+        page.evaluate('() => { const w = tree.game.world; w.bubu.reset(w.level.crown.x - 60, w.level.crown.y - 60); }')
+        for _ in range(3):
+            page.wait_for_function('document.querySelector(".slot.open")', timeout=15000)
+            for thing in page.locator('.thing:not([disabled])').all():
+                if page.evaluate('document.querySelector(".slot.open") !== null'):
+                    thing.click()
+                    page.wait_for_timeout(900)
+            while page.evaluate('!document.querySelector(".slot.open") && !!document.querySelector(".story")'):
+                page.wait_for_timeout(200)
+                if page.is_visible('.next'):
+                    page.click('.next')
+        page.click('text=Următorul brad', timeout=30000)
+        page.wait_for_function('tree.plan.id === 2 && tree.game.mode === "play"', timeout=30000)
+        check('the story leads to the second tree', page.evaluate('tree.save.tree(1).done') is True)
+        page.wait_for_timeout(700)
+        page.click('#home')
+        page.wait_for_function('tree.game.mode === "title"', timeout=9000)
+        check('two trees are open now', page.locator('.tree.open').count() == 2)
+        page.wait_for_timeout(600)
+        page.click('[aria-label="Casa bunicilor"]')
+        page.wait_for_function('tree.plan.id === 1 && tree.game.mode === "title"', timeout=30000)
+        page.wait_for_timeout(900)
+        page.click('text=Continuă')
+        page.wait_for_function('tree.game.mode === "play"', timeout=30000)
         # Speed of the code alone, without the painting of the browser.
         work = page.evaluate('''() => { const g = tree.game, list = []; for (let k = 0; k < 200; k++) { const t = performance.now(); g.world.update(1 / 60, tree.input.read()); g.view.draw(1 / 60); list.push(performance.now() - t); } list.sort((a, b) => a - b); return [list[100], list[190], tree.gfx.kind]; }''')
         check('a picture is made quickly', work[0] < 8, work)
