@@ -123,6 +123,8 @@ def paint_pattern(sheet, kind, cx, cy, radius, strength, ink, lit, seed):
         for i in (-1, 1):
             for row in (-.30, 0, .30):
                 petal(i * .72 - .07, row, 0, .14, .07)
+    elif kind == 'edges':
+        band(.55), band(.62, thick=.010), dots(.71, 7, .022, .5)
     shape = wide.alpha
     worn = np.clip(.95 + .08 * noise(*shape.shape, 7, seed + 40, 2, 2), 0, 1)
     shade = (.50 + .62 * np.clip(lit, 0, 1))[..., None]
