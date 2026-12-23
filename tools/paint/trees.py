@@ -9,6 +9,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import cv2
 
+import bells
 import fir
 import forest
 import gingerbread
@@ -105,6 +106,15 @@ TREES = {
         'gift1': (workshop.crate,), 'gift2': (workshop.blocks,), 'gift3': (workshop.crate, 260, 126), 'bow': (o.bow, 150, ('#16301f', '#2c5b38', '#4f8c50', '#8bbb74', '#d2e8ad')),
         'item-swaddle': (center, workshop.swaddle), 'item-manger': (center, workshop.manger), 'item-prophecy': (center, workshop.prophecy),
         **bulbs('red', 'amber', 'blue', 'warm'),
+    }),
+    'bells': ('tree-5', {'room': (bells.tower,), 'floor': (bells.flagstones,)}, boughs(fir.BLUE, PINE), {
+        'goldbell': (bells.open_bell, 200), 'silverbell': (bells.open_bell, 186, bells.SILVER, None, 202, None, 'diamonds'), 'whitebell': (bells.open_bell, 192, bells.PORCELAIN, '#c98a2b', 203),
+        'chime': (bells.open_bell, 236, bells.BRASS, '#fff3cf', 204, bells.SILK), 'trio': (bells.trio,), 'whitebow': (bells.white_bow,), 'harp': (bells.harp,), 'pearl': (bells.pearl,),
+        'angel': (bells.angel,), 'sash': (bells.sash,), 'gift1': (bells.great_bell,),
+        'gift2': (o.gift, 200, ('#6a6f86', '#a7adc0', '#dcdfe6', '#ffffff'), ('#8a5a18', '#c8922e', '#efc760', '#fff0b4'), 34),
+        'gift3': (bells.great_bell, 290, 264), 'bow': (o.bow, 150, bells.SILK), 'bird-up': (center, o.bird, 120, True), 'bird-down': (center, o.bird, 120, False),
+        'item-sheep': (center, bells.sheep), 'item-glory': (center, bells.glory), 'item-manger': (center, workshop.manger),
+        **bulbs('warm', 'amber'),
     }),
 }
 
