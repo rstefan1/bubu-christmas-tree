@@ -77,13 +77,14 @@ class Sheet:
         cv2.fillPoly(image, [self.fixed(points)], 255, cv2.LINE_AA, SHIFT)
         return image.astype(np.float32) / 255
 
-    def lay(self, color, mask):
-        """Paint a colour (one, or a picture of the sheet's size) through a mask."""
+    def lay(self, color, mask, area=np.s_[:, :]):
+        """Paint a colour (one, or a picture as large as the mask) through a mask, on a part of the sheet."""
         mask = mask[..., None]
-        old = self.alpha[..., None]
+        old = self.alpha[area][..., None]
         total = mask + old * (1 - mask)
-        self.rgb = np.where(total > 1e-4, (np.asarray(color, np.float32) * mask + self.rgb * old * (1 - mask)) / np.maximum(total, 1e-4), self.rgb).astype(np.float32)
-        self.alpha = total[..., 0]
+        mixed = (np.asarray(color, np.float32) * mask + self.rgb[area] * old * (1 - mask)) / np.maximum(total, 1e-4)
+        self.rgb[area] = np.where(total > 1e-4, mixed, self.rgb[area])
+        self.alpha[area] = total[..., 0]
 
     def grid(self):
         """x and y of every pixel, in finished pixels."""
