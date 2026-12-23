@@ -210,7 +210,7 @@ def bell(width, seed=6):
     return sheet.picture(), (cx, cy - r * 1.42)
 
 
-def lantern(width, seed=8):
+def lantern(width, seed=8, lit=True):
     """A small lantern with a burning candle: the place where the climb is remembered."""
     w = width
     sheet = Sheet(w * 1.1, w * 1.72)
@@ -223,11 +223,14 @@ def lantern(width, seed=8):
         shaded(sheet, sheet.mask(points), lit, iron, seed_, .06)
     glass = np.array([(-.33, .58), (.33, .58), (.36, 1.42), (-.36, 1.42)]) * w + (cx, 0)
     heat = np.hypot((x - cx) / (w * .42), (y - w * 1.06) / (w * .52))
-    shaded(sheet, sheet.mask(glass), 1.04 - .74 * heat, ('#7a3a12', '#c97a24', '#f3b849', '#ffe394', '#fffbe0'), seed, .05)
+    shaded(sheet, sheet.mask(glass), 1.04 - .74 * heat, ('#7a3a12', '#c97a24', '#f3b849', '#ffe394', '#fffbe0') if lit else ('#1f2732', '#33404e', '#4d5d6b', '#76848c', '#9aa5a8'), seed, .05)
     candle = np.array([(-.10, 1.14), (.10, 1.14), (.105, 1.42), (-.105, 1.42)]) * w + (cx, 0)
-    shaded(sheet, sheet.mask(candle), .92 - .9 * (y / w - 1.14) - .6 * (x - cx) / w, ('#b98a55', '#e9c996', '#fff3d6'), seed + 1, .04)
+    shaded(sheet, sheet.mask(candle), .92 - .9 * (y / w - 1.14) - .6 * (x - cx) / w, ('#b98a55', '#e9c996', '#fff3d6') if lit else ('#75695c', '#a89a86', '#cfc3ae'), seed + 1, .04)
     flame = curve(np.array([(0, .84), (.055, .98), (.05, 1.07), (0, 1.12), (-.05, 1.07), (-.055, .98), (0, .84)]) * w + (cx, 0), 40)
-    sheet.lay(hexa('#fffef2'), sheet.mask(flame))
+    if lit:
+        sheet.lay(hexa('#fffef2'), sheet.mask(flame))
+    else:
+        sheet.line(np.array([(0, 1.14), (.008, 1.08)]) * w + (cx, 0), hexa('#1a1512'), w * .02)
     light = .50 - .5 * (x - cx) / w
     for bar in (-.35, -.115, .115, .35):
         top = bar * .94
@@ -288,4 +291,234 @@ def star(size, tones=('#8a4a0e', '#dc962a', '#fbd05c', '#fff2b4')):
     facet = np.where(turn < np.pi / 5, .16, -.12)
     shaded(sheet, sheet.mask(points), .60 + facet - .5 * ((x - c) + (y - c)) / size, tones, 11, .04)
     sheet.line(np.vstack([points, points[:1]]), hexa('#7a3f0c'), size * .035)
+    return sheet.picture()
+
+
+def outline(sheet, points, color, width):
+    sheet.line(np.vstack([points, points[:1]]), hexa(color), width)
+
+
+def rect(x0, y0, x1, y1):
+    return np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], np.float64)
+
+
+def gift(width, tones=('#3f0c1a', '#7f1f33', '#b23a48', '#d9695f'), band=('#8a5a18', '#c8922e', '#efc760', '#fff0b4'), seed=30):
+    """A wrapped box with a ribbon. Returns the picture and the middle of its lid."""
+    w = width
+    sheet = Sheet(w * 1.1, w * 1.02)
+    x, y = sheet.grid()
+    cx, lid, low = w * .55, w * .30, w * .98
+    body = rect(cx - w * .46, lid + w * .10, cx + w * .46, low)
+    shaded(sheet, sheet.mask(body), .56 - .55 * (x - cx) / w - .25 * (y - lid) / w, tones, seed)
+    for k in range(-4, 5):
+        for r in range(4):
+            px, py = cx + w * (.105 * k + (.052 if r % 2 else 0)), lid + w * (.20 + .15 * r)
+            if abs(px - cx) < w * .42:
+                sheet.poly(oval(px, py, w * .014, w * .014, 12), hexa(tones[3]) * 1.05)
+    shaded(sheet, sheet.mask(rect(cx - w * .075, lid + w * .1, cx + w * .075, low)), .60 - .8 * (x - cx) / w, band, seed + 1, .06)
+    shaded(sheet, sheet.mask(rect(cx - w * .50, lid, cx + w * .50, lid + w * .13)), .72 - .5 * (x - cx) / w - 1.2 * (y - lid) / w, tones, seed + 2)
+    shaded(sheet, sheet.mask(rect(cx - w * .085, lid, cx + w * .085, lid + w * .13)), .74 - .8 * (x - cx) / w, band, seed + 3, .06)
+    for side in (-1, 1):
+        wing = curve(np.array([(0, 0), (.10, -.15), (.26, -.19), (.29, -.08), (.16, -.01), (0, 0)]) * w * (side, 1) + (cx, lid), 50)
+        shaded(sheet, sheet.mask(wing), .78 + 1.6 * (lid - y - w * .1) / w - (.10 if side > 0 else 0), band, seed + 4, .07)
+        outline(sheet, wing, band[0], w * .006)
+    outline(sheet, body, tones[0], w * .006)
+    return sheet.picture(), (cx, lid)
+
+
+def house(width, seed=33):
+    """A little wooden house to hang in the tree. Returns the picture, the ridge of the roof and the ring."""
+    w = width
+    sheet = Sheet(w * 1.12, w * 1.16)
+    x, y = sheet.grid()
+    cx, ridge = w * .56, w * .24
+    loop(sheet, cx, w * .10, w * .075, w * .024)
+    sheet.line([(cx, w * .165), (cx, w * .26)], hexa(GOLD['mid']), w * .022)
+    wall = rect(cx - w * .40, w * .55, cx + w * .40, w * 1.08)
+    shaded(sheet, sheet.mask(wall), .66 - .42 * (x - cx) / w - .3 * smooth(.66, .54, y / w), ('#6f5f58', '#b3a18c', '#e6d8bd', '#fbf3df'), seed)
+    shaded(sheet, sheet.mask(rect(cx - w * .40, w * .98, cx + w * .40, w * 1.08)), .5 - .4 * (x - cx) / w, ('#173a5e', '#2b659a', '#5d9cc4'), seed + 1)
+    for side in (-1, 1):
+        px, py, s = cx + side * w * .235, w * .74, w * .085
+        shaded(sheet, sheet.mask(rect(px - s, py - s, px + s, py + s * 1.1)), .95 - .3 * np.hypot(x - px, y - py) / s, ('#b8641c', '#f2b34a', '#ffe59a', '#fffbe0'), seed + 2)
+        for a, b in ((rect(px - s * .09, py - s, px + s * .09, py + s * 1.1), 0), (rect(px - s, py - s * .05, px + s, py + s * .13), 0)):
+            sheet.poly(a, hexa('#6b3a20'))
+        outline(sheet, rect(px - s, py - s, px + s, py + s * 1.1), '#8a2b28', w * .022)
+        for k in (-1, 0, 1):
+            fx, fy = px + k * s * .75, py + s * 1.62
+            for turn in range(5):
+                a = turn * 2 * np.pi / 5 + k
+                sheet.poly(oval(fx + np.cos(a) * w * .013, fy + np.sin(a) * w * .013, w * .010, w * .010, 10), hexa('#c23a34'))
+            sheet.poly(oval(fx, fy, w * .008, w * .008, 8), hexa('#f0c04c'))
+    door = np.vstack([oval(cx, w * .76, w * .085, w * .085, 20, np.pi, 2 * np.pi), rect(cx + w * .085, w * 1.08, cx - w * .085, w * 1.08)[:2]])
+    shaded(sheet, sheet.mask(door), .60 - 1.2 * (x - cx) / w + .10 * np.cos(x / w * 160), ('#3c1f14', '#6d3a22', '#a0623a', '#c98d5c'), seed + 3)
+    outline(sheet, door, '#2c150d', w * .010)
+    sheet.poly(oval(cx + w * .05, w * .92, w * .011, w * .011, 12), hexa('#f0c04c'))
+    roof = np.array([(cx - w * .40, ridge), (cx + w * .40, ridge), (cx + w * .53, w * .60), (cx - w * .53, w * .60)])
+    shaded(sheet, sheet.mask(roof), .30 + 0 * x, ('#3f1712', '#7a2c20', '#b8492f', '#dd7448'), seed + 4)
+    for r in range(6):
+        t = (r + .5) / 6
+        half, py = w * (.40 + .13 * t), ridge + (w * .60 - ridge) * (r + 1) / 6
+        for k in range(12):
+            for s in range(2):
+                px = cx - half + (k + (.5 if r % 2 else 0) + .5) * half * 2 / 12
+            if abs(px - cx) > half:
+                continue
+            tile = np.vstack([[(px - half / 12, py - w * .07), (px + half / 12, py - w * .07)], oval(px, py - w * .018, half / 12, w * .030, 12, 0, np.pi)])
+            shade = .62 - .38 * (px - cx) / half - .16 * t + .10 * np.sin(k * 7.1 + r * 3.7)
+            shaded(sheet, sheet.mask(tile), shade - 1.6 * (y - py + w * .03) / w, ('#4c1b14', '#8a3324', '#c75334', '#ea8656'), seed + 5 + k % 3, .06)
+            outline(sheet, tile, '#451710', w * .005)
+    shaded(sheet, sheet.mask(rect(cx - w * .425, ridge - w * .035, cx + w * .425, ridge + w * .03)), .7 - .5 * (x - cx) / w - 3 * (y - ridge) / w, ('#4c1b14', '#8a3324', '#c75334', '#f0a070'), seed + 9)
+    return sheet.picture(), (cx, ridge - w * .035), (cx, w * .03)
+
+
+def clay_house(size, seed=50):
+    """A house of Nazareth: clay walls, a flat roof, stairs outside."""
+    w = size
+    sheet = Sheet(w, w)
+    x, y = sheet.grid()
+    clay = ('#6b4327', '#a97544', '#dbab70', '#f6d9a5')
+    front = rect(w * .12, w * .38, w * .72, w * .86)
+    shaded(sheet, sheet.mask(front), .78 - .5 * (x / w - .3) - .3 * (y / w - .5), clay, seed)
+    side = np.array([(.72, .38), (.90, .32), (.90, .78), (.72, .86)]) * w
+    shaded(sheet, sheet.mask(side), .30 - .2 * (y / w - .5), clay, seed + 1)
+    upper = rect(w * .20, w * .16, w * .50, w * .38)
+    shaded(sheet, sheet.mask(upper), .84 - .5 * (x / w - .3), clay, seed + 2)
+    shaded(sheet, sheet.mask(np.array([(.50, .16), (.60, .13), (.60, .345), (.50, .38)]) * w), .34, clay, seed + 3)
+    for a in (rect(w * .09, w * .355, w * .74, w * .405), rect(w * .17, w * .135, w * .52, w * .175)):
+        shaded(sheet, sheet.mask(a), .92 - .3 * x / w, clay, seed + 4)
+    door = np.vstack([oval(w * .30, w * .62, w * .075, w * .085, 20, np.pi, 2 * np.pi), [(w * .375, w * .86), (w * .225, w * .86)]])
+    shaded(sheet, sheet.mask(door), .9 - .8 * np.hypot(x / w - .30, y / w - .74), ('#5a2c12', '#c9802c', '#ffd277'), seed + 5)
+    for px, py, s in ((.55, .60, .05), (.35, .26, .035)):
+        shaded(sheet, sheet.mask(rect(w * (px - s), w * (py - s), w * (px + s), w * (py + s))), .8, ('#5a2c12', '#e09a3c', '#ffe08e'), seed + 6)
+    for part in (front, side, upper):
+        outline(sheet, part, '#5a3520', w * .010)
+    return sheet.picture()
+
+
+def wing(size, seed=55):
+    """The wing of the angel: rows of long white feathers edged with gold."""
+    w = size
+    sheet = Sheet(w, w)
+    for row, (count, long, near, far) in enumerate(((9, .80, 28, 104), (8, .58, 24, 100), (7, .36, 18, 96))):
+        for k in range(count):
+            t = k / (count - 1)
+            a = np.radians(near + (far - near) * t)
+            reach = w * long * (1 - .38 * t)
+            foot = np.array([w * (.12 + .05 * t), w * (.20 + .10 * t)])
+            way = np.array([np.cos(a), np.sin(a)])
+            side = np.array([-way[1], way[0]]) * w * .058
+            tip = foot + way * reach
+            shape = curve(np.vstack([foot - side * .5, foot + way * reach * .6 - side, tip, foot + way * reach * .6 + side, foot + side * .5, foot - side * .5]), 50)
+            x, y = sheet.grid()
+            across = ((x - foot[0]) * side[0] + (y - foot[1]) * side[1]) / (w * .058) ** 2
+            shaded(sheet, sheet.mask(shape), .74 - .22 * across + .05 * row, ('#a08c78', '#d9cbb8', '#f6efe0', '#ffffff'), seed + k + row * 10, .05)
+            sheet.line(np.vstack([shape, shape[:1]]), hexa('#c79a4a'), w * .008)
+            sheet.line([foot, foot + way * reach * .9], hexa('#d8bd86'), w * .006)
+    return sheet.picture()
+
+
+def scroll(size, seed=57):
+    """A scroll with a few lines of writing."""
+    w = size
+    sheet = Sheet(w, w)
+    x, y = sheet.grid()
+    paper = ('#8a6332', '#cfa765', '#f0d9a2', '#fdf2d0')
+    page = curve(np.array([(.20, .20), (.50, .22), (.80, .19), (.79, .50), (.81, .80), (.50, .82), (.19, .79), (.21, .50), (.20, .20)]) * w, 90)
+    shaded(sheet, sheet.mask(page), .82 - .3 * (x / w - .4) - .1 * np.cos(y / w * 9), paper, seed)
+    for k in range(5):
+        end = .70 if k < 4 else .52
+        t = np.linspace(.30, end, 40)
+        sheet.line(np.stack([t * w, (.35 + .085 * k + .006 * np.sin(t * 90 + k)) * w], 1), hexa('#7c4a24'), w * .020)
+    for py in (.17, .82):
+        shaded(sheet, sheet.mask(rect(w * .13, w * (py - .055), w * .87, w * (py + .055))), .75 - 5 * (y / w - py), paper, seed + 1)
+        for px in (.10, .90):
+            shaded(sheet, sheet.mask(oval(px * w, py * w, w * .045, w * .072)), .6 - 5 * (y / w - py), GOLD_TONES, seed + 2)
+    return sheet.picture()
+
+
+GOLD_TONES = (GOLD['dark'], GOLD['mid'], GOLD['light'], GOLD['shine'])
+
+
+def top_star(size, lit, seed=61):
+    """The star of the tree, dark or burning."""
+    w = size
+    sheet = Sheet(w, w)
+    x, y = sheet.grid()
+    c = w / 2
+    turns = np.arange(16) * np.pi / 8 - np.pi / 2
+    far = np.where(np.arange(16) % 2, .17, np.where(np.arange(16) % 4, .33, .49)) * w
+    points = np.stack([c + np.cos(turns) * far, c + np.sin(turns) * far], 1)
+    turn = (np.arctan2(y - c, x - c) + np.pi / 2) % (np.pi / 4)
+    facet = np.where(turn < np.pi / 8, .17, -.13)
+    tones = ('#9a5312', '#e8a22e', '#ffdc70', '#fffbe0') if lit else ('#2c2622', '#4d443c', '#756a5c', '#a09480')
+    shaded(sheet, sheet.mask(points), .56 + facet - .3 * ((x - c) + (y - c)) / w + (.5 * smooth(.3, 0, np.hypot(x - c, y - c) / w) if lit else 0), tones, seed, .05)
+    outline(sheet, points, tones[0], w * .010)
+    return sheet.picture()
+
+
+def story_globe(radius, seed=63):
+    """A clear globe with golden mist, on a gilded foot: the stories are seen in it."""
+    r = radius
+    sheet = Sheet(r * 2.2, r * 2.55)
+    cx, cy = r * 1.1, r * 1.1
+    x, y = sheet.grid()
+    u, v = (x - cx) / r, (y - cy) / r
+    far = np.hypot(u, v)
+    foot = curve(np.array([(-.42, .86), (.42, .86), (.50, 1.04), (.62, 1.20), (.74, 1.36), (-.74, 1.36), (-.62, 1.20), (-.50, 1.04), (-.42, .86)]) * r + (cx, cy), 120)
+    shaded(sheet, sheet.mask(foot), .66 - .55 * u + .16 * np.cos(v * 34), GOLD_TONES, seed, .05)
+    ball = smooth(1.006, .994, far)
+    h, w = far.shape
+    mist = noise(h, w, 90, seed + 1, 2.4, 5)
+    glowing = np.clip(1.04 - .62 * far + mist * .07 + .10 * v, 0, 1)
+    shaded(sheet, ball, glowing, ('#2b2146', '#6b4568', '#c47f4e', '#ffcf6e', '#fff4c8'), seed + 2, .06)
+    sheet.lay(hexa('#cfe4ff'), smooth(.80, 1, far) * .50 * ball)
+    spot = smooth(1.1, .7, np.hypot((u * .8 - v * .6 - .10) / .24, (u * .6 + v * .8 + .68) / .09))
+    sheet.lay(hexa('#ffffff'), spot * .85 * ball)
+    sheet.lay(hexa('#ffffff'), smooth(1.1, .4, np.hypot((u - .62) / .07, (v - .46) / .16)) * .4 * ball)
+    return sheet.picture(), (cx, cy)
+
+
+def bubble(radius):
+    """The soap-like globe that helps after two falls."""
+    r = radius
+    sheet = Sheet(r * 2.1, r * 2.1)
+    x, y = sheet.grid()
+    u, v = x / r - 1.05, y / r - 1.05
+    far = np.hypot(u, v)
+    ball = smooth(1.006, .99, far)
+    hue = np.arctan2(v, u)
+    color = np.stack([.80 + .20 * np.cos(hue), .86 + .14 * np.cos(hue - 2), .92 + .08 * np.cos(hue - 4)], -1).astype(np.float32)
+    sheet.lay(color, ball * (.20 + .62 * smooth(.66, 1, far)))
+    sheet.lay(hexa('#ffffff'), smooth(1.1, .6, np.hypot((u * .8 - v * .6) / .2, (u * .6 + v * .8 + .66) / .09)) * .9)
+    return sheet.picture()
+
+
+def snowflake(size):
+    """The flake that carries Bubu back to the lantern."""
+    sheet = Sheet(size, size)
+    c = size / 2
+    for arm in range(6):
+        a = arm * np.pi / 3
+        way = np.array([np.sin(a), -np.cos(a)])
+        for start, end, turn in ((0, .46, 0), (.18, .16, .8), (.18, .16, -.8), (.30, .12, .8), (.30, .12, -.8)):
+            foot = np.array([c, c]) + way * start * size
+            to = np.array([np.sin(a + turn), -np.cos(a + turn)])
+            sheet.line([foot, foot + to * end * size], hexa('#eef6ff') if turn else hexa('#ffffff'), size * .040, size * .026)
+    return sheet.picture()
+
+
+def bird(size, up):
+    """A folded paper bird, with its wings up or down."""
+    s = size
+    sheet = Sheet(s, s)
+    def fold(points, color):
+        points = np.array(points) * s
+        sheet.poly(points, hexa(color), False)
+        outline(sheet, points, '#b9a78c', s * .008)
+    tip = .06 if up else .86
+    fold([(.46, .46), (.70, .48), (.62, tip + .06)], '#d8cdb8')
+    fold([(.04, .40), (.40, .44), (.52, .60), (.36, .58)], '#f4ecdb')
+    fold([(.36, .44), (.78, .46), (.60, .62), (.44, .60)], '#fffaf0')
+    fold([(.72, .47), (.92, .26), (.99, .33), (.90, .36), (.70, .60)], '#efe4cf')
+    fold([(.36, .46), (.62, .47), (.42, tip)], '#ffffff')
     return sheet.picture()
