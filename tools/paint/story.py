@@ -1,6 +1,6 @@
 """The scenes seen in the story globes. The holy figures follow the icons: calm, dressed as there, with haloes.
 
-  python story.py annunciation
+  python story.py annunciation journey ...
 """
 import os
 import sys
@@ -80,10 +80,10 @@ class Figure:
         sheet.lay(hexa('#8a4a14'), smooth(.035, .015, np.abs(d - .97)) * .9)
         sheet.lay(hexa('#fff0bd'), smooth(.025, .005, np.abs(d - .90)) * .8)
 
-    def face(self, x, y, size=1.0, down=0.0, smile=.5):
+    def face(self, x, y, size=1.0, down=0.0, smile=.5, broad=1.0):
         """A calm face turned a little towards the way the figure looks; `down` lowers the eyes."""
         s, sheet, u = size, self.sheet, self.u
-        self.oval(x, y, .315 * s, .42 * s, SKIN, .70, .34)
+        self.oval(x, y, .315 * s * broad, .42 * s, SKIN, .70, .34)
         turn = .055 * s
         ink = hexa('#3b1c10')
 
@@ -350,7 +350,458 @@ def answer():
     return base * (1 - picture[..., 3:]) + picture[..., :3] * picture[..., 3:]
 
 
-STORIES = {'annunciation': (1, [nazareth, at_home, greeting, answer])}
+# ---- the way to Bethlehem ------------------------------------------------------------------------
+
+GREY = ('#4d4740', '#827a70', '#b9b1a4', '#e6e0d4')
+BROWN = ('#2e1a10', '#5a3620', '#8b5a36', '#b98a5c', '#e0bd90')
+OLIVE = ('#2a2c18', '#50552c', '#7f8648', '#b0b578', '#dcdfae')
+RUST = ('#3f1a0e', '#7a3518', '#ab5a2c', '#d58e58', '#f3c698')
+SLATE = ('#1e2a38', '#3c5064', '#667f94', '#9db2bf', '#d4dfe2')
+
+
+def man(sheet, x, y, tall, way=1, robe=SLATE, mantle=BROWN, hair=HAIR, beard=True, hood=False, staff=False, reads=False, seed=200, holy=False, raised=False):
+    """A man of that time in a long robe; `holy` gives him a halo."""
+    f = Figure(sheet, x, y, tall, way)
+    hx, hy = .10, -7.0
+    if holy:
+        f.halo(hx - .02, hy - .04, .80)
+    f.cloth([(-.66, -4.8), (.58, -4.8), (.74, -2.4), (.92, -.10), (.24, .02), (-.50, .02), (-.94, -.10), (-.84, -2.6)], robe, 5, seed, light=.46)
+    for side in (.18, .60):
+        f.cloth([(side - .20, -.08), (side + .12, -.10), (side + .34, .06), (side + .08, .12), (side - .20, .08)], BROWN, 1, seed + 1, light=.5, count=40)
+    f.cloth([(hx - .16, hy + .20), (hx + .14, hy + .20), (.34, -5.95), (-.30, -5.95)], SKIN, 1, seed + 2, light=.45)
+    f.cloth([(-.30, -6.20), (.32, -6.20), (.84, -5.85), (.92, -5.20), (.70, -4.50), (.60, -4.1), (-.74, -4.1), (-.92, -5.10), (-.88, -5.85)], robe, 3, seed + 3, light=.52)
+    f.cloth([(-.66, -6.14), (-.16, -6.18), (.36, -5.10), (.70, -4.20), (.62, -3.10), (.30, -2.30), (-.30, -1.70), (-1.00, -1.40), (-1.16, -2.4), (-1.10, -4.0), (-1.00, -5.4)], mantle, 4, seed + 4, lean=-.08, light=.46, count=150)
+    if staff:
+        pole = f.at([(1.30, -6.9), (1.06, .10)])
+        sheet.line(pole, hexa('#3a2010'), f.u * .11), sheet.line(pole, hexa('#9a6a3c'), f.u * .070)
+        f.cloth([(.58, -5.80), (.92, -5.60), (1.26, -4.92), (1.14, -4.50), (.74, -4.66), (.46, -5.10)], robe, 2, seed + 5, light=.6, count=60)
+        f.hand(1.02, -4.74, 30, .30)
+    elif raised:
+        f.cloth([(.56, -5.86), (.90, -5.70), (1.30, -5.40), (1.78, -5.86), (1.98, -5.66), (1.50, -4.92), (1.06, -4.74), (.52, -5.05)], robe, 3, seed + 5, light=.6, count=70)
+        f.hand(1.84, -5.78, 52, .36)
+    elif reads:
+        for side in (-1, 1):
+            f.cloth([(side * .60, -5.80), (side * .92, -5.60), (side * .86 + .3, -4.80), (side * .50 + .3, -4.60), (side * .40, -5.10)], robe, 2, seed + 5, light=.6, count=50)
+        page = f.at([(-.50, -5.55), (1.16, -5.55), (1.12, -4.30), (-.46, -4.30)])
+        gx, _ = sheet.grid()
+        shaded(sheet, sheet.mask(page), .80 - .10 * np.cos((gx - x) / f.u * 5), ('#8a6332', '#cfa765', '#f0d9a2', '#fdf2d0'), seed + 6, .04)
+        for k in range(5):
+            sheet.line(f.at([(-.28, -5.30 + .19 * k), (.94, -5.30 + .19 * k)]), hexa('#7c4a24'), f.u * .035)
+        for py in (-5.58, -4.28):
+            sheet.line(f.at([(-.62, py), (1.28, py)]), hexa('#c99a58'), f.u * .16)
+        f.hand(-.52, -4.90, 60, .28), f.hand(1.10, -4.90, 100, .28)
+    else:
+        f.cloth([(.50, -5.70), (.86, -5.50), (.96, -4.80), (.70, -4.44), (.20, -4.50), (.26, -4.86)], robe, 2, seed + 5, light=.58, count=60)
+        f.hand(.30, -4.68, 150, .30)
+    if hood:
+        f.cloth([(hx - .10, hy - .62), (hx + .30, hy - .46), (hx + .42, hy + .02), (hx + .40, hy + .50), (.60, -6.00), (-.80, -5.92), (hx - .50, hy + .40), (hx - .50, hy - .20)], mantle, 2, seed + 7, light=.52, count=90)
+    else:
+        f.oval(hx - .02, hy - .08, .40, .47, hair, .55, .4)
+        for px, py in ((-.34, .10), (-.36, .26), (.31, .10)):
+            f.oval(hx + px, hy + py, .12, .14, hair, .55, .5)
+    if beard:
+        f.oval(hx + .05, hy + .34, .30, .30, hair, .55, .4)
+    f.face(hx + .05, hy + .03, .92, down=.3)
+    if beard:
+        f.cloth([(hx - .24, hy + .16), (hx - .10, hy + .20), (hx + .10, hy + .155), (hx + .28, hy + .20), (hx + .34, hy + .16), (hx + .30, hy + .48), (hx + .08, hy + .74), (hx - .16, hy + .50)], hair, 3, seed + 8, light=.60, count=60)
+        sheet.line(curve(f.at([(hx + .02, hy + .25), (hx + .10, hy + .262), (hx + .18, hy + .25)]), 10), hexa('#9a3b30'), f.u * .026)
+    if not hood:
+        f.oval(hx + .02, hy - .36, .31, .13, hair, .62, .4)
+    return f
+
+
+def iosif(sheet, x, y, tall, way=1, **more):
+    """The righteous Joseph, as in the icons: no longer young, in blue and ochre."""
+    return man(sheet, x, y, tall, way, SLATE, OCHRE, GREY, holy=True, seed=240, **more)
+
+
+def people(base, draw):
+    """Lays the figures that `draw` paints over a finished background."""
+    sheet = scene()
+    draw(sheet)
+    picture = sheet.picture()
+    return base * (1 - picture[..., 3:]) + picture[..., :3] * picture[..., 3:]
+
+
+def hills(sheet, seed, rows, day=False):
+    """Bare hills one behind another: (height of the line, how wavy, colour near, colour far)."""
+    x, y = sheet.grid()
+    for k, (base, high, near, far) in enumerate(rows):
+        line = SIZE * (base - high * np.sin(x[0] / SIZE * (4 + k * 1.7) + seed + k * 2.2) - high * .3 * np.sin(x[0] / SIZE * 13 + k))
+        light = noise(*x.shape, 60, seed + k, 3, 3)[..., None] * .05
+        sheet.lay(np.clip(mix(hexa(far), hexa(near), smooth(0, 170, y - line)[..., None]) + light, 0, 1), smooth(line - 1, line + 1, y))
+
+
+def evening_sky(sheet, top, middle, low, seed=3, stars=0):
+    x, y = sheet.grid()
+    t = np.clip(y / SIZE / .7 + noise(*x.shape, 160, seed, 3.5, 4) * .07, 0, 1)
+    sky = mix(hexa(top), hexa(middle), smooth(0, .55, t)[..., None])
+    sheet.lay(mix(sky, hexa(low), smooth(.5, 1, t)[..., None]), np.ones_like(x))
+    rng = np.random.default_rng(seed)
+    for _ in range(stars):
+        r = rng.uniform(.8, 2.2)
+        sheet.poly(oval(rng.uniform(0, SIZE), rng.uniform(0, SIZE * .45), r, r, 10), hexa('#fff3d2'))
+
+
+def road(sheet, points, start, end, seed=5):
+    """A way that grows narrower as it goes away."""
+    line = curve(np.array(points, np.float64), 60)
+    half = np.linspace(start, end, 60)[:, None] / 2 * (1, 0)
+    shape = np.vstack([line - half, (line + half)[::-1]])
+    x, y = sheet.grid()
+    shaded(sheet, sheet.mask(shape), .60 + .25 * (y / SIZE - .7), ('#6a4a30', '#a67c52', '#d3aa78', '#f0d3a4'), seed, .10)
+
+
+def town(sheet, x, y, scale=1.0, lit=.52, seed=60):
+    rng = np.random.default_rng(seed)
+    for row in range(3):
+        for k in range(5 - row):
+            w, h = rng.uniform(62, 92) * scale, rng.uniform(52, 76) * scale
+            clay_block(sheet, x + (k - (5 - row) / 2) * 86 * scale + rng.uniform(-8, 8), y - (2 - row) * -26 * scale - (2 - row) * 0 - row * 42 * scale + 40 * scale * 0, w, h, 24 * scale, seed + row * 9 + k, lit + .03 * row)
+
+
+def command():
+    """The emperor's command is read in the square."""
+    sheet = scene()
+    evening_sky(sheet, '#4f86b8', '#a9cbd8', '#f2dcb0', 4)
+    hills(sheet, 2, ((.52, .04, '#b59a78', '#cdb796'),))
+    for bx, by, w, h, d, s in ((-20, 500, 190, 210, 46, 1), (150, 470, 130, 130, 40, 2), (450, 480, 150, 160, 40, 3), (590, 520, 170, 230, 40, 4)):
+        clay_block(sheet, bx, by, w, h, d, 40 + s * 3, .70)
+    x, y = sheet.grid()
+    shaded(sheet, smooth(488, 494, y), .62 - .22 * (y - 490) / 230, ('#6a4a30', '#a67c52', '#d3aa78', '#f0d3a4'), 7, .08)
+    for k in range(3):
+        a = np.array([(250 - 26 * k, 520 + 24 * k), (470 + 26 * k, 520 + 24 * k), (470 + 26 * k, 546 + 24 * k), (250 - 26 * k, 546 + 24 * k)])
+        shaded(sheet, sheet.mask(a), .74 - .08 * k - .9 * (y - 530 - 24 * k) / 100, CLAY, 80 + k)
+    base = sheet.picture()[..., :3].copy()
+    glow(base, 560, 60, 420, hexa('#fff0c0'), .55)
+
+    def draw(s):
+        man(s, 360, 534, 330, 1, WHITE, ('#3f0d14', '#7c1a24', '#b23a3c', '#dd7a68'), beard=False, reads=True, seed=300)
+        man(s, 118, 690, 390, 1, OLIVE, RUST, seed=310)
+        man(s, 612, 690, 385, -1, SLATE, OLIVE, GREY, seed=330)
+        man(s, 226, 716, 350, 1, RUST, SLATE, hood=True, beard=False, seed=320)
+        man(s, 508, 716, 350, -1, OCHRE, BROWN, hood=True, beard=False, seed=340)
+    return people(base, draw)
+
+
+def everybody_leaves():
+    """Everybody goes to his own city."""
+    sheet = scene()
+    evening_sky(sheet, '#5b8fbc', '#b5cfd6', '#f6d9a4', 6)
+    hills(sheet, 1, ((.50, .05, '#a98f8a', '#c9b2a4'), (.60, .05, '#a88a60', '#cdb084'), (.72, .04, '#8d7a48', '#b9a468')))
+    town(sheet, 585, 372, .62, .66, 63), town(sheet, 120, 402, .50, .66, 64)
+    road(sheet, [(330, 730), (420, 640), (300, 560), (430, 480), (560, 420)], 330, 22)
+    road(sheet, [(290, 566), (200, 500), (130, 440)], 60, 16, 6)
+    base = sheet.picture()[..., :3].copy()
+    glow(base, 380, 250, 420, hexa('#ffe9b0'), .45)
+
+    def draw(s):
+        man(s, 520, 452, 74, 1, OLIVE, RUST, staff=True, seed=350), man(s, 548, 448, 66, 1, RUST, SLATE, hood=True, beard=False, seed=351)
+        man(s, 178, 494, 86, -1, SLATE, BROWN, staff=True, seed=352)
+        man(s, 372, 560, 170, 1, RUST, OLIVE, GREY, staff=True, seed=353), man(s, 318, 572, 150, 1, SLATE, WINE, hood=True, beard=False, seed=354)
+        man(s, 460, 704, 330, 1, OLIVE, BROWN, staff=True, seed=355), man(s, 330, 712, 300, 1, OCHRE, RUST, hood=True, beard=False, seed=356), man(s, 226, 712, 200, 1, SLATE, OLIVE, beard=False, seed=357)
+    return people(base, draw)
+
+
+def on_the_way():
+    """Joseph and Mary on the way."""
+    sheet = scene()
+    evening_sky(sheet, '#2f4a86', '#8f86ad', '#f0a878', 8, 26)
+    hills(sheet, 3, ((.56, .05, '#5d5480', '#93789a'), (.66, .05, '#5b4a5c', '#8f6e6c'), (.80, .03, '#4a3a34', '#8a684c')))
+    road(sheet, [(360, 740), (380, 660), (520, 600), (470, 540), (600, 476)], 640, 20)
+    base = sheet.picture()[..., :3].copy()
+    glow(base, 600, 420, 420, hexa('#ffb878'), .60)
+
+    def draw(s):
+        maria(s, 262, 664, 470, 1, 'pray')
+        iosif(s, 470, 672, 500, 1, staff=True)
+        f = Figure(s, 470, 672, 500, 1)
+        bag = curve(f.at([(-1.02, -5.0), (-.62, -5.1), (-.42, -4.5), (-.52, -3.8), (-1.0, -3.6), (-1.38, -4.0), (-1.36, -4.7), (-1.02, -5.0)]), 60)
+        gx, gy = s.grid()
+        shaded(s, s.mask(bag), .66 - .5 * (gy - 420) / 100, ('#3a2a18', '#7d5c34', '#b8935a', '#e6c88e'), 77, .08)
+        s.line(np.vstack([bag, bag[:1]]), hexa('#3a2412'), 2.4)
+        s.line(curve(f.at([(-.90, -5.0), (-.40, -5.8), (.20, -6.1)]), 16), hexa('#3a2412'), 5)
+    return people(base, draw)
+
+
+def bethlehem():
+    """The city of David on its hill, in the evening."""
+    sheet = scene()
+    night_sky(sheet, 9, .80)
+    hills(sheet, 5, ((.62, .04, '#40406c', '#665c88'),))
+    x, y = sheet.grid()
+    mound = 430 + 190 * ((x[0] - 400) / 420) ** 2
+    shaded(sheet, smooth(mound - 2, mound + 2, y), .52 - .34 * (y - 430) / 290, ('#1c1a30', '#3c3450', '#6c5868', '#a38474'), 11, .10)
+    town(sheet, 395, 450, 1.12, .50, 66)
+    road(sheet, [(300, 740), (340, 650), (470, 590), (400, 520), (410, 470)], 210, 30, 12)
+    base = sheet.picture()[..., :3].copy()
+    glow(base, 400, 400, 330, hexa('#ffc878'), .55)
+    return people(base, lambda s: (iosif(s, 322, 694, 150, 1, staff=True), maria(s, 262, 692, 142, 1, 'pray')))
+
+
+# ---- no room ----------------------------------------------------------------------------------------
+
+def stone_wall(sheet, area, seed, light=.5):
+    """Large hewn stones."""
+    x, y = sheet.grid()
+    low, high = area.min(0), area.max(0)
+    inside = sheet.mask(area)
+    size = 46
+    row = np.floor((y - low[1]) / size)
+    u, v = ((x - low[0] + (row % 2) * 40) % 84) / 84, ((y - low[1]) % size) / size
+    joint = smooth(0, .07, np.minimum(np.minimum(u, 1 - u) * 1.8, np.minimum(v, 1 - v)))
+    tint = np.sin(row * 5.3 + np.floor((x - low[0] + (row % 2) * 40) / 84) * 2.9) * .07
+    shaded(sheet, inside, (light + tint) * (.55 + .45 * joint) - .12 * (y - low[1]) / (high[1] - low[1]), CLAY, seed, .07, .03)
+
+
+def at_the_gate():
+    sheet = scene()
+    night_sky(sheet, 13, .95)
+    town(sheet, 380, 300, .92, .44, 71)
+    stone_wall(sheet, np.array([(0, 260), (SIZE, 260), (SIZE, 640), (0, 640)]), 21, .48)
+    for side in (120, 520):
+        tower = np.array([(side - 8, 150)] + [(side - 8 + 96 * k / 8, 150 if k % 2 else 126) for k in range(9)] + [(side + 88, 650), (side - 8, 650)])
+        stone_wall(sheet, tower, 22 + side, .60)
+    x, y = sheet.grid()
+    arch = np.vstack([oval(364, 400, 118, 130, 40, np.pi, 2 * np.pi), [(482, 642), (246, 642)]])
+    shaded(sheet, sheet.mask(arch), .92 - .0030 * np.hypot(x - 364, y - 560), ('#2a1c30', '#7d4a30', '#e09a48', '#ffdc92'), 24, .05)
+    sheet.line(arch[:40], hexa('#4a3020'), 9)
+    shaded(sheet, smooth(634, 640, y), .46 - .3 * (y - 640) / 80 + .3 * smooth(200, 0, np.abs(x - 364)), CLAY, 25, .08)
+    base = sheet.picture()[..., :3].copy()
+    glow(base, 364, 560, 300, hexa('#ffb860'), .5)
+    return people(base, lambda s: (maria(s, 268, 694, 390, 1, 'pray'), iosif(s, 428, 700, 420, 1, staff=True)))
+
+
+def the_time():
+    """The time has come: the two of them under the stars, seen from near."""
+    sheet = scene()
+    night_sky(sheet, 17, 1.15)
+    town(sheet, 120, 560, 1.15, .40, 73), town(sheet, 640, 560, 1.15, .40, 74)
+    x, y = sheet.grid()
+    shaded(sheet, smooth(600, 606, y), .34 - .2 * (y - 600) / 120, CLAY, 27, .08)
+    base = sheet.picture()[..., :3].copy()
+    glow(base, 320, 200, 420, hexa('#ffdf9c'), .42)
+    return people(base, lambda s: (iosif(s, 470, 860, 740, -1), maria(s, 262, 880, 730, 1, 'pray', .8)))
+
+
+def no_room():
+    """A closed door."""
+    sheet = scene()
+    night_sky(sheet, 19, .95)
+    stone_wall(sheet, np.array([(330, 110), (SIZE, 110), (SIZE, 640), (330, 640)]), 31, .56)
+    x, y = sheet.grid()
+    shaded(sheet, sheet.mask(np.array([(312, 92), (SIZE, 92), (SIZE, 122), (312, 122)])), .74, CLAY, 32)
+    for px in (396, 640):
+        a = np.vstack([oval(px, 218, 28, 32, 24, np.pi, 2 * np.pi), [(px + 28, 268), (px - 28, 268)]])
+        shaded(sheet, sheet.mask(a), .92 - .006 * np.hypot(x - px, y - 240), ('#6b3410', '#d8892e', '#ffd57e', '#fff2c2'), 33, .04)
+        sheet.line(np.vstack([a, a[:1]]), hexa('#4a3020'), 5)
+    door = np.vstack([oval(560, 400, 82, 86, 40, np.pi, 2 * np.pi), [(642, 636), (478, 636)]])
+    shaded(sheet, sheet.mask(door), .50 - .0022 * (x - 560) + .10 * np.cos(x / 5.2), ('#22110a', '#4a2816', '#7a4a2c', '#a87448'), 34, .08)
+    for k in range(1, 5):
+        px = 478 + 164 * k / 5
+        sheet.line([(px, 400 - 86 * np.sqrt(1 - ((px - 560) / 82) ** 2)), (px, 636)], hexa('#1a0c06'), 3)
+    for py in (440, 570):
+        sheet.line([(480, py), (640, py)], hexa('#17151a'), 13), sheet.line([(480, py - 3), (640, py - 3)], hexa('#565a64'), 3)
+    sheet.line(np.vstack([door, door[:1]]), hexa('#4a3020'), 8)
+    ring = oval(502, 510, 11, 13, 30)
+    sheet.line(np.vstack([ring, ring[:1]]), hexa('#c9a050'), 4)
+    shaded(sheet, smooth(632, 638, y), .40 - .25 * (y - 636) / 84, CLAY, 35, .08)
+    base = sheet.picture()[..., :3].copy()
+    glow(base, 396, 240, 130, hexa('#ffb860'), .45), glow(base, 640, 240, 130, hexa('#ffb860'), .45)
+    return people(base, lambda s: (maria(s, 176, 690, 440, 1, 'pray', .3), iosif(s, 368, 694, 470, 1, raised=True)))
+
+
+# ---- the birth of the Lord ----------------------------------------------------------------------------
+
+def straw(sheet, x, y, w, h, seed, count=260):
+    rng = np.random.default_rng(seed)
+    for _ in range(count):
+        px, py = x + rng.uniform(0, w), y + rng.uniform(0, h)
+        a = rng.uniform(-1.3, 1.3)
+        long = rng.uniform(.35, 1) * min(w, 90) * .4
+        color = hexa(('#8a5c18', '#c98f2c', '#eec25c', '#fff0b4')[rng.integers(4)])
+        sheet.line([(px, py), (px + long * np.sin(a), py - long * abs(np.cos(a)) * .55)], color, 3.2, 1.2)
+
+
+def child(sheet, x, y, long, way=1):
+    """The Child, wrapped in bands of linen, with the halo that has a cross. He lies with His head at x, y."""
+    u = long / 4
+    f = Figure(sheet, x, y, u * 8, way)
+    r = .92
+    f.halo(0, 0, r)
+    for a in (-np.pi / 2, 0, np.pi):
+        way_ = np.array([np.cos(a), np.sin(a)])
+        side = np.array([-way_[1], way_[0]])
+        arm = f.at([way_ * .42 - side * .085, way_ * r * .97 - side * .15, way_ * r * .97 + side * .15, way_ * .42 + side * .085])
+        sheet.poly(arm, hexa('#a3262a'))
+    shape = [(.10, -.40), (.70, -.56), (1.70, -.60), (2.80, -.44), (3.35, -.18), (3.40, .16), (2.80, .38), (1.70, .54), (.70, .52), (.10, .42), (-.10, .05)]
+    f.cloth(shape, WHITE, 1, 400, light=.62, count=120)
+    for k in range(6):
+        px = .62 + .46 * k
+        for lean in (-1, 1):
+            high = .53 - .025 * (k - 1) ** 2 * .55
+            line = curve(f.at([(px - lean * .20, -high), (px + .05, 0), (px + lean * .20, high * .92)]), 14)
+            sheet.line(line, hexa('#8fa0ac'), u * .055), sheet.line(line - (0, u * .02), hexa('#ffffff'), u * .025)
+    f.oval(0, 0, .50, .50, WHITE, .72, .2)
+    # The face looks up, turned a little to whoever sees Him.
+    f.face(.02, .06, .92, down=.25, broad=1.36)
+    return f
+
+
+def crib(sheet, x, y, w, h, seed=410):
+    """The manger: hewn like a small stone trough, as in the icons."""
+    gx, gy = sheet.grid()
+    front = np.array([(x, y), (x + w, y), (x + w * .95, y + h), (x + w * .05, y + h)])
+    shaded(sheet, sheet.mask(front), .62 - .30 * (gx - x) / w - .25 * (gy - y) / h, CLAY, seed, .08)
+    for k in range(5):
+        cx = x + w * (.14 + .18 * k)
+        arch = np.vstack([oval(cx, y + h * .52, w * .055, h * .20, 18, np.pi, 2 * np.pi), [(cx + w * .055, y + h * .82), (cx - w * .055, y + h * .82)]])
+        shaded(sheet, sheet.mask(arch), .24, CLAY, seed + 1)
+    lip = np.array([(x - w * .02, y - h * .10), (x + w * 1.02, y - h * .10), (x + w * 1.02, y + h * .08), (x - w * .02, y + h * .08)])
+    shaded(sheet, sheet.mask(lip), .84 - .3 * (gx - x) / w, CLAY, seed + 2, .06)
+
+
+def cave(sheet, seed=420):
+    """The rocks and the dark cave of the icon of the Nativity."""
+    night_sky(sheet, seed % 50, 1.0)
+    x, y = sheet.grid()
+    rng = np.random.default_rng(seed)
+    peak = SIZE * (.10 + .55 * np.abs(x[0] / SIZE - .5) ** 1.15 * 1.6) + 16 * np.sin(x[0] / 34) + 8 * np.sin(x[0] / 13)
+    facet = noise(*x.shape, 90, seed, .7, 2)
+    steps = .10 * np.round(facet * 5) / 2
+    shaded(sheet, smooth(peak - 2, peak + 2, y), .50 + steps - .16 * (y / SIZE - .4) + .10 * smooth(60, 0, y - peak), ('#33262e', '#66504c', '#9f8064', '#d2b085', '#f2dcae'), seed, .05)
+    # Ledges, bright above and dark below, as the icon painters make them.
+    for _ in range(34):
+        px, py = rng.uniform(0, SIZE), rng.uniform(130, SIZE)
+        if py < np.interp(px, x[0], peak) + 24:
+            continue
+        w = rng.uniform(26, 70)
+        lean = rng.uniform(-10, 10)
+        ledge = np.array([(px, py), (px + w * .5, py - 12 + lean * .4), (px + w, py + lean), (px + w * .8, py + 20), (px + w * .2, py + 18)])
+        shaded(sheet, sheet.mask(ledge), .84 - .03 * (y - py), ('#66504c', '#9f8064', '#d2b085', '#f8e8c0'), seed + 3, .05)
+    hole = curve(np.array([(96, 700), (90, 500), (150, 330), (290, 236), (440, 232), (580, 320), (640, 490), (640, 700), (360, 740), (96, 700)]), 120)
+    deep = np.hypot((x - 365) / 300, (y - 500) / 270)
+    shaded(sheet, sheet.mask(hole), .10 + .20 * smooth(1, .2, deep), ('#0c0a16', '#1c1628', '#3a2a38', '#6b4a42'), seed + 4, .05)
+    sheet.line(np.vstack([hole, hole[:1]]), hexa('#2a1e26'), 7)
+
+
+def light_from_above(base, x, to, strength=.5):
+    """The ray that comes down on the Child."""
+    ray = np.zeros((SIZE, SIZE), np.float32)
+    for off, share in ((0, 1), (-26, .55), (26, .55)):
+        one = np.zeros_like(ray)
+        cv2.fillPoly(one, [np.array([(x - 5, 0), (x + 5, 0), (to[0] + 15 + off, to[1]), (to[0] - 15 + off, to[1])], np.int32)], 1.0)
+        ray = np.maximum(ray, cv2.GaussianBlur(one, (0, 0), 4) * share)
+    base = 1 - (1 - np.clip(base, 0, 1)) * (1 - ray[..., None] * hexa('#ffe6a8') * strength)
+    glow(base, x, 10, 250, hexa('#fff0c0'), .85)
+    glow(base, x, 6, 60, hexa('#ffffff'), 1.0)
+    return base
+
+
+def reclining(sheet, x, y, long, way=1):
+    """The Mother of God lying on her red bed next to the Child."""
+    f = Figure(sheet, x, y, long * 8 / 6.6, way)
+    f.cloth([(-3.5, -1.5), (-2.6, -2.2), (-1.0, -1.7), (1.6, -.95), (3.6, -.70), (3.75, .10), (2.4, .50), (0, .60), (-2.4, .42), (-3.6, -.1)], ('#4a0c10', '#8d1c1e', '#c4392f', '#e77a56', '#ffc09a'), 5, 430, light=.46, count=160)
+    f.halo(-2.30, -2.92, .86)
+    f.cloth([(-2.6, -1.9), (-1.2, -1.9), (.6, -1.25), (2.4, -.85), (3.35, -.72), (3.40, -.18), (2.3, .06), (.2, .02), (-1.8, -.35), (-2.7, -1.0)], SKY, 3, 431, light=.46, count=160)
+    veil = [(-2.42, -3.62), (-2.02, -3.52), (-1.80, -3.10), (-1.72, -2.60), (-1.10, -2.32), (-.30, -1.95), (.70, -1.45), (1.90, -1.08), (2.52, -.86), (2.10, -.40), (.90, -.34), (-.50, -.42), (-1.70, -.62), (-2.70, -1.02), (-3.10, -1.72), (-3.02, -2.44), (-2.86, -3.10), (-2.70, -3.48)]
+    f.cloth(veil, WINE, 5, 432, light=.42, count=200)
+    sheet.line(curve(f.at([(2.52, -.86), (2.10, -.40), (.90, -.34), (-.50, -.42), (-1.70, -.62)]), 60), hexa('#e8b952'), f.u * .06)
+    f.oval(-2.22, -2.92, .39, .52, SKY, .42, .2)
+    f.face(-2.20, -2.88, 1.0, down=.7)
+    around = np.stack([-2.22 + np.cos(np.linspace(2.45, 6.95, 40)) * .42, -2.94 + np.sin(np.linspace(2.45, 6.95, 40)) * .55], 1)
+    sheet.line(f.at(around), hexa('#e8b952'), f.u * .055)
+    star_mark(f, -2.26, -3.50), star_mark(f, -2.62, -1.98), star_mark(f, -1.28, -2.06)
+    f.cloth([(-1.90, -1.75), (-1.30, -1.50), (-.62, -1.72), (-.20, -2.06), (-.02, -1.86), (-.46, -1.32), (-1.30, -1.06), (-1.96, -1.30)], SKY, 2, 433, light=.6, count=60)
+    f.hand(-.14, -1.98, 42, .38)
+    f.cloth([(-2.30, -1.50), (-1.60, -1.22), (-1.10, -1.16), (-1.06, -.90), (-1.60, -.84), (-2.32, -1.08)], SKY, 2, 434, light=.52, count=50)
+    f.hand(-1.12, -1.02, 8, .34)
+    return f
+
+
+def nativity():
+    """The Birth: the Mother of God and the Child in the cave."""
+    sheet = scene()
+    cave(sheet)
+    base = sheet.picture()[..., :3].copy()
+    glow(base, 440, 420, 260, hexa('#ffd890'), .70)
+    base = light_from_above(base, 400, (440, 400))
+
+    def draw(s):
+        crib(s, 330, 440, 230, 74)
+        straw(s, 338, 418, 214, 26, 41)
+        child(s, 384, 408, 172)
+        straw(s, 380, 440, 170, 10, 42, 60)
+        reclining(s, 330, 640, 430)
+    base = people(base, draw)
+    glow(base, 400, 404, 110, hexa('#fff0c0'), .28)
+    return base
+
+
+def in_the_manger():
+    """The Child in the manger, seen from near."""
+    sheet = scene()
+    x, y = sheet.grid()
+    shaded(sheet, np.ones_like(x), .16 + .30 * smooth(520, 60, np.hypot(x - 330, y - 300)), ('#0c0a16', '#2a1e2c', '#5c4244', '#9a7458', '#d8b27c'), 51, .10)
+    base = sheet.picture()[..., :3].copy()
+    base = light_from_above(base, 320, (300, 330), .55)
+    glow(base, 300, 330, 380, hexa('#ffdc98'), .80)
+
+    def draw(s):
+        straw(s, 60, 400, 600, 60, 53, 420)
+        child(s, 212, 356, 500)
+        straw(s, 90, 470, 540, 30, 54, 260)
+        crib(s, 50, 480, 620, 200, 411)
+        straw(s, 60, 476, 600, 14, 55, 150)
+    base = people(base, draw)
+    glow(base, 230, 340, 220, hexa('#fff0c0'), .22)
+    return base
+
+
+def god_with_us():
+    """The whole icon: the cave, the Child, His Mother and the righteous Joseph."""
+    sheet = scene()
+    cave(sheet, 422)
+    base = sheet.picture()[..., :3].copy()
+    glow(base, 400, 400, 240, hexa('#ffd890'), .70)
+    base = light_from_above(base, 360, (400, 370), .62)
+
+    def draw(s):
+        crib(s, 316, 404, 186, 60)
+        straw(s, 322, 386, 174, 22, 43)
+        child(s, 360, 378, 140)
+        reclining(s, 318, 540, 340)
+        # Joseph sits apart and thinks, as in the icon.
+        f = Figure(s, 548, 706, 330, -1)
+        rock = f.at([(-1.5, -1.5), (.4, -1.7), (1.2, -1.2), (1.6, .1), (-1.8, .1)])
+        gx, gy = s.grid()
+        shaded(s, s.mask(rock), .60 - .004 * (gy - 620), ('#33262e', '#66504c', '#9f8064', '#d2b085'), 44, .08)
+        f.halo(.22, -4.86, .80)
+        f.cloth([(-.60, -3.9), (.60, -3.9), (.95, -2.5), (1.95, -2.1), (2.05, -1.5), (1.75, -.05), (1.0, .05), (.90, -1.2), (-.30, -1.0), (-1.05, -1.3), (-.95, -2.8)], SLATE, 4, 440, light=.50, count=150)
+        f.cloth([(-.62, -4.02), (-.10, -4.05), (.30, -3.2), (.62, -2.3), (1.80, -2.05), (1.70, -1.3), (.70, -1.05), (.20, -.45), (-.80, -.40), (-1.30, -1.2), (-1.15, -3.0)], OCHRE, 4, 441, light=.46, count=150)
+        f.cloth([(.36, -3.7), (.72, -3.5), (1.12, -2.55), (.84, -4.05), (.62, -4.25), (.40, -4.0), (.66, -2.9), (.30, -3.2)], SLATE, 1, 442, light=.62, count=60)
+        hx, hy = .22, -4.82
+        f.cloth([(hx - .18, hy + .20), (hx + .14, hy + .20), (.36, -3.85), (-.30, -3.85)], SKIN, 1, 443, light=.45)
+        f.oval(hx - .02, hy - .08, .40, .47, GREY, .55, .4)
+        for px, py in ((-.34, .10), (-.36, .26), (.31, .10)):
+            f.oval(hx + px, hy + py, .12, .14, GREY, .55, .5)
+        f.oval(hx + .05, hy + .34, .30, .30, GREY, .55, .4)
+        f.face(hx + .05, hy + .03, .92, down=.6)
+        f.cloth([(hx - .24, hy + .16), (hx - .10, hy + .20), (hx + .10, hy + .155), (hx + .28, hy + .20), (hx + .34, hy + .16), (hx + .30, hy + .48), (hx + .08, hy + .74), (hx - .16, hy + .50)], GREY, 3, 444, light=.60, count=60)
+        s.line(curve(f.at([(hx + .02, hy + .25), (hx + .10, hy + .262), (hx + .18, hy + .25)]), 10), hexa('#9a3b30'), f.u * .026)
+        f.oval(hx + .02, hy - .36, .31, .13, GREY, .62, .4)
+        f.hand(.70, -3.98, 100, .32)
+    base = people(base, draw)
+    glow(base, 372, 376, 100, hexa('#fff0c0'), .28)
+    return base
+
+
+STORIES = {
+    'annunciation': (1, [nazareth, at_home, greeting, answer]),
+    'journey': (2, [command, everybody_leaves, on_the_way, bethlehem]),
+    'no-room': (3, [at_the_gate, the_time, no_room]),
+    'nativity': (4, [nativity, in_the_manger, god_with_us]),
+}
 
 
 def run(work):
@@ -362,7 +813,7 @@ def run(work):
 
 
 if __name__ == '__main__':
-    tree, scenes = STORIES[sys.argv[1]]
-    with ProcessPoolExecutor(4) as pool:
-        for k, picture in enumerate(pool.map(run, scenes)):
-            pack.write(os.path.join(ASSETS, 'tree-%d' % tree), 'story-%d' % (k + 1), picture, 84)
+    jobs = [(STORIES[name][0], number + 1, work) for name in sys.argv[1:] or STORIES for number, work in enumerate(STORIES[name][1])]
+    with ProcessPoolExecutor(5) as pool:
+        for (tree, number, _), picture in zip(jobs, pool.map(run, [job[2] for job in jobs])):
+            pack.write(os.path.join(ASSETS, 'tree-%d' % tree), 'story-%d' % number, picture, 84)
