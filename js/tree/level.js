@@ -3,7 +3,8 @@
 // The tree has rows of ornaments, very long at its foot and short near the top. From every row
 // something leads to the next one, in turn: a lift under a thick branch (a bouncing globe, a wind that
 // blows upwards, a house with a light, a see-saw) or two ornaments like stairs (or a wheel with seats).
-// Some rows are crossed in a special way: on a garland, with the wind, over biscuits, by train.
+// Some rows are crossed in a special way: on a garland, with the wind, over biscuits, by train, ringing bells.
+// A gate (a tune to ring) keeps the way closed: `held` ornaments show up only when it opens.
 // The main way crosses the rows from one side to the other; the rest is for those who like to explore.
 //
 // x is 0 at the trunk; y is 0 on the floor and negative above it.
@@ -19,7 +20,7 @@ export function growLevel(plan) {
   const height = plan.first + plan.step * (plan.rows - 1);
   const half = up => plan.top + (plan.base - plan.top) * Math.pow(clamp(1 - up / height, 0, 1), plan.slope);
   const level = { plan, height, half, ornaments: [], limbs: [], garlands: [], gifts: [], items: [], way: [], crown: null,
-    winds: [], wheels: [], trains: [], seesaws: [], biscuits: [], shelves: [], rides: [] };
+    winds: [], wheels: [], trains: [], seesaws: [], biscuits: [], shelves: [], rides: [], gates: [], decor: [] };
   let last = '';
 
   function kind() {
@@ -28,6 +29,9 @@ export function growLevel(plan) {
     last = chosen;
     return chosen;
   }
+  /** What hangs until the gate of the row below opens. */
+  const hide = (item, gate) => { item.gone = Infinity; item.held = gate; gate.opens.push(item); };
+
   function ornament(type, x, up, extra) {
     const what = KINDS[type];
     const item = Object.assign({ id: 0, type, x, y: -up, thread: spread(92, 138), half: what.half, bounce: !!what.bounce, crumble: what.crumble || 0 }, extra);
@@ -40,8 +44,8 @@ export function growLevel(plan) {
   const step = (surface, how) => level.way.push({ x: surface.x, y: surface.y, surface, how: how || 'jump' });
 
   /** A stretch of a row that is crossed in a special way, with five stars along it. */
-  function crossing(kind, at, leave, way, up, row, taken) {
-    const ride = { kind, way, row, stars: [] };
+  function crossing(kind, at, leave, way, up, row, taken, came) {
+    const ride = { kind, way, row, stars: [], opens: [] };
     const stars = (x0, x1, y) => { for (let k = 1; k <= 5; k++) ride.stars.push({ x: x0 + (x1 - x0) * k / 6, y: typeof y === 'function' ? y(k / 6) : y }); };
     level.rides.push(ride);
     if (kind === 'garland') {
@@ -86,6 +90,15 @@ export function growLevel(plan) {
       level.trains.push(train);
       stars(train.x0, train.x1, -up - 100);
       step(train);
+    } else if (kind === 'melody') {
+      // Bells with notes, the high ones a little higher; they are passed in the order of the tune.
+      const tune = plan.cross.tunes[plan.cross.rows.indexOf(row)], count = tune.notes.length;
+      const first = at + way * (came === 'bounce' ? 690 : 500), last = leave - way * 430, low = Math.min(...tune.notes);
+      ride.list = tune.notes.map((note, k) => ornament('chime', first + (last - first) * k / (count - 1), up + (note - low) * 13 - 30, { row, note, tuned: k, thread: 96 }));
+      Object.assign(ride, { order: tune.order.map(k => ride.list[k]), phrase: tune.phrase, done: false, next: 0, from: level.way.length });
+      level.gates.push(ride);
+      ride.order.forEach(item => step(item));
+      for (const share of [0.17, 0.83]) level.decor.push({ name: 'angel', x: first + (last - first) * share, y: -(up + 455), row });
     }
   }
 
@@ -108,7 +121,7 @@ export function growLevel(plan) {
     if (came === 'wheel') at = from + way * 500;
     const across = Math.min(wide * 0.5 + Math.abs(at), cross ? 2300 : plan.across);
     const lead = came === 'bounce' ? BESIDE : column;
-    const jumps = Math.max(cross && cross !== 'garland' ? 2 : 0, Math.round((Math.min(across, wide * 0.62 - at * way) - lead) / column));
+    const jumps = Math.max(cross === 'melody' ? Math.ceil((2130 - lead) / column) : cross && cross !== 'garland' ? 2 : 0, Math.round((Math.min(across, wide * 0.62 - at * way) - lead) / column));
     let leave = top ? 0 : at + way * (lead + jumps * column);
     if (!top && Math.abs(leave) > wide) leave = at - way * lead;
     const taken = [];           // stretches of the row that stay free: [from, to]
@@ -122,9 +135,11 @@ export function growLevel(plan) {
     } else if (came === 'steps') {
       // Never over the rails of a train.
       const aside = rails && rails === way ? way : -way;
-      const first = ornament(plan.stairs[0], from + aside * stair, up - plan.step * 0.66, { stair: true });
-      const second = ornament(plan.stairs[1], from - way * 6, up - plan.step * 0.33, { stair: true, thread: 70 });
-      second.hookY = second.y - KINDS[plan.stairs[1]].top - 70;
+      const gate = level.gates.filter(one => one.row === row - 1)[0], stairs = gate ? ['sash', 'sash'] : plan.stairs;
+      const first = ornament(stairs[0], from + aside * stair, up - plan.step * 0.66, { stair: true });
+      const second = ornament(stairs[1], from - way * 6, up - plan.step * 0.33, { stair: true, thread: 70 });
+      second.hookY = second.y - KINDS[stairs[1]].top - 70;
+      if (gate) { hide(first, gate); hide(second, gate); }
       step(first);
       step(second);
       const end = from + aside * (stair + 230);
@@ -140,7 +155,7 @@ export function growLevel(plan) {
       taken.push([from - 450, from + 450]);
       fixed.push({ x: at });
     }
-    if (cross) crossing(cross, at, leave, way, up, row, taken);
+    if (cross) crossing(cross, at, leave, way, up, row, taken, came);
 
     const lift = !top && row % 2 === 0 ? '' : plan.lift;
     if (lift === 'seesaw') {
@@ -215,6 +230,6 @@ export function growLevel(plan) {
       choice.hookY = -up - KINDS[type].top - choice.thread;
     }
   });
-  level.stars = level.ornaments.length + level.rides.length * 5;
+  level.stars = level.rides.reduce((sum, ride) => sum + ride.stars.length, level.ornaments.length);
   return level;
 }

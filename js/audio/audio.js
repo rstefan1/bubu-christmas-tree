@@ -93,6 +93,12 @@ export class Audio {
     this.tone('sine', pitch * 5.41, start, 0.16, 0.05 * volume, into);
   }
 
+  /** A small bell: its parts do not fit together quite, and the low ones last. */
+  bell(note, start, volume, into) {
+    const pitch = hertz(note);
+    for (const [times, long, share] of [[0.5, 2.4, 0.10], [1, 2.6, 0.26], [2.39, 1.5, 0.10], [2.99, 1.1, 0.07], [4.2, 0.6, 0.05]]) this.tone('sine', pitch * times, start, long, share * volume, into);
+  }
+
   /** A soft harp for the low notes. */
   harp(note, start, volume, into) {
     const pitch = hertz(note);
@@ -179,7 +185,7 @@ export class Audio {
 
   // ---- effects ------------------------------------------------------------------------------
 
-  effect(name) {
+  effect(name, more) {
     if (!this.context || !this.on || this.context.state !== 'running') return;
     const now = this.context.currentTime, into = this.effects;
     if (name === 'ride') { this.noise(now, 1.5, 700, 3000, 0.05, 2); for (let k = 0; k < 6; k++) this.box(74 + LADDER[k % 5] + 12 * Math.floor(k / 5), now + k * 0.13, 0.3, into); }
@@ -190,9 +196,25 @@ export class Audio {
     else if (name === 'birds') for (let k = 0; k < 9; k++) this.noise(now + k * 0.11, 0.09, 1500, 900, 0.10, 0.8);
     else if (name === 'train') for (const [at, long] of [[0, 0.16], [0.22, 0.42]]) for (const note of [72, 76, 79]) this.tone('triangle', 440 * Math.pow(2, (note - 69) / 12), now + at, long, 0.05, into);
     else if (name === 'tune') [79, 84, 83, 84, 88, 86, 84, 81, 79, 76, 79, 84].forEach((note, k) => this.box(note, now + 0.3 + k * 0.24, 0.7, into));
+    else if (name === 'chime') this.bell(more, now, 0.9, into);
+    else if (name === 'carillon') [86, 83, 81, 79, 78, 76, 74, 81, 79, 78, 76, 74, 71, 74, 78, 81, 86].forEach((note, k) => this.bell(note, now + k * 0.17, 0.5, into));
     else if (name === 'button') this.box(79, now, 0.4, into);
     else if (name === 'wrong') this.tone('sine', 240, now, 0.22, 0.12, into, 190);
     else if (name === 'crown') [60, 64, 67, 72, 76, 79, 84, 88, 91].forEach((note, k) => { this.box(note, now + k * 0.1, 0.8, into); if (k < 4) this.harp(note - 12, now + k * 0.1, 0.8, into); });
+  }
+
+  /** The end of a tune that was rung; the music makes room for it. Notes are [note, eighths]. */
+  phrase(notes) {
+    if (!this.context || !this.on || this.context.state !== 'running') return;
+    const pace = 0.27, long = notes.reduce((sum, note) => sum + note[1], 0) * pace;
+    let when = this.context.currentTime + 0.1;
+    this.music.gain.setTargetAtTime(0.10, when, 0.12);
+    this.music.gain.setTargetAtTime(0.5, when + long + 0.4, 0.6);
+    for (const [note, steps] of notes) {
+      this.bell(note + 12, when, 0.55, this.effects);
+      this.bell(note, when, 0.6, this.effects);
+      when += steps * pace;
+    }
   }
 
   // ---- music --------------------------------------------------------------------------------

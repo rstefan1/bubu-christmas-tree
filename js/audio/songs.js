@@ -212,8 +212,38 @@ export const newsSong = song(0.36, 4, [G, G, Am, G, D, G, Am, G, D, G, Am, Em, G
     if (part === 1 || part === 2 || part === 3) audio.harp(chord[part === 2 ? 2 : 1] + 12, when, 0.22, audio.music);
   }, 1);
 
+// ---- the bells --------------------------------------------------------------------------------
+
+// Bells that go up and down, in D.
+const bD = [50, 57, 66], bA = [45, 61, 64], bBm = [47, 59, 66], bFm = [54, 57, 61], bG = [43, 59, 62], bEm = [52, 55, 59];
+export const bellsSong = song(0.22, 6, [bD, bA, bBm, bFm, bG, bD, bEm, bA, bD, bA, bBm, bFm, bG, bA, bD, bD], [
+  [78, 2], [81, 2], [86, 2], [85, 2], [83, 1], [81, 3], [83, 2], [78, 2], [83, 2], [81, 2], [78, 1], [73, 3], [74, 2], [79, 2], [83, 2], [81, 2], [78, 1], [74, 3], [76, 2], [79, 1], [78, 1], [76, 2], [73, 1], [76, 1], [81, 4],
+  [78, 2], [81, 2], [86, 2], [85, 2], [83, 1], [81, 3], [83, 2], [86, 2], [85, 1], [83, 1], [81, 2], [78, 1], [81, 3], [83, 1], [81, 1], [79, 2], [83, 2], [81, 1], [79, 1], [78, 1], [76, 3], [74, 2], [78, 2], [81, 2], [86, 4], [0, 2]],
+(audio, note, when) => { audio.box(note, when, 0.5, audio.music); audio.bell(note, when, 0.16, audio.music); },
+(audio, chord, part, bar, when, sings) => {
+  if (part === 0) audio.harp(chord[0], when, 0.75, audio.music);
+  if (part === 2 || part === 4) audio.harp(chord[part / 2], when, 0.36, audio.music);
+  if (!sings && (part === 1 || part === 3 || part === 5)) audio.harp(chord[(part + bar) % 3] + 12, when, 0.34, audio.music);
+  if (part === 0 && bar % 2 === 0) for (const tone of chord) audio.strings(tone + 12, when, 12 * 0.22, 0.55);
+});
+
+// "Mărire-ntru cele-nalte", after Nicolae Lungu: the song of the angels.
+const GLORY_A = [[76, 3], [78, 1], [76, 1], [74, 1], [73, 1], [69, 1], [73, 2], [76, 1], [74, 1], [73, 2], [71, 2], [69, 3], [71, 1], [69, 2], [64, 2], [69, 2], [73, 1], [71, 1], [69, 2], [69, 2]];
+const GLORY_B = [[64, 1], [69, 1], [69, 1], [72, 1], [71, 1], [69, 1], [71, 1], [69, 1]];
+const gA = [45, 61, 64], gE = [52, 59, 64], gFm = [54, 57, 61], gAm = [45, 60, 64], gDm = [50, 57, 65];
+export const glorySong = song(0.27, 4, [gA, gA, gA, gE, gFm, bD, gE, gA, gAm, gE, gAm, gE, gAm, gE, gAm, gDm, gE, gAm, gA, gA, gA, gE, gFm, bD, gE, gA],
+  GLORY_A.concat(GLORY_B, GLORY_B, GLORY_B, [[72, 2], [76, 2], [74, 2], [72, 2], [71, 1], [69, 1], [76, 2], [69, 1], [69, 3]], GLORY_A),
+  (audio, note, when, long) => { audio.box(note + 12, when, 0.34, audio.music); audio.flute(note, when, long, 0.55); },
+  (audio, chord, part, bar, when) => {
+    if (part === 0) audio.harp(chord[0], when, 0.75, audio.music);
+    if (part === 2) audio.harp(chord[2], when, 0.4, audio.music);
+    if (part % 2) audio.harp(chord[1] + 12, when, 0.24, audio.music);
+    if (part === 0 && bar % 2 === 0) for (const tone of chord) audio.strings(tone, when, 8 * 0.27, 0.6);
+  }, 1);
+
 /** Every tree has its own tune and its own carol. */
 export const SONGS = {
   house: chain(houseSong, lordSong), forest: chain(forestSong, downSong), kitchen: chain(kitchenSong, feastSong), workshop: chain(workshopSong, todaySong),
+  bells: chain(bellsSong, glorySong),
   story: storySong, nativity: chain(newsSong, nativitySong),
 };

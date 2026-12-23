@@ -36,6 +36,16 @@ export const KINDS = {
   cube: { top: 63, half: 96, size: 122, middle: 155, name: 'Cubul' },
   soldier: { top: 39, half: 60, size: 155, middle: 190, name: 'Soldățelul' },
   musicbox: { top: 75, half: 104, size: 138, middle: 170, name: 'Cutia muzicală' },
+  // The bells
+  goldbell: { top: 55, half: 70, size: 125, middle: 135, name: 'Clopotul de aur' },
+  silverbell: { top: 51, half: 65, size: 116, middle: 126, name: 'Clopotul de argint' },
+  whitebell: { top: 53, half: 67, size: 120, middle: 130, name: 'Clopotul alb' },
+  chime: { top: 66, half: 84, size: 148, middle: 160, name: 'Clopotul cu sunet' },
+  trio: { top: 72, half: 92, size: 122, middle: 150, name: 'Zurgălăii' },
+  whitebow: { top: 56, half: 104, size: 130, middle: 135, name: 'Funda albă' },
+  pearl: { top: 66, half: 96, size: 140, middle: 193, name: 'Globul de sidef' },
+  harp: { top: 66, half: 84, size: 130, middle: 145, bounce: true, name: 'Harpa' },
+  sash: { top: 12, half: 136, size: 140, middle: 45, name: 'Drumul de mătase' },
 };
 
 /** Tones of the light around a touched ornament. */
@@ -45,4 +55,5 @@ export const LIGHTS = {
   frost: [0.6, 0.85, 1], pinecone: [1, 0.76, 0.46], robin: [1, 0.62, 0.34], icicle: [0.6, 0.86, 1], mitten: [1, 0.5, 0.45],
   heart: [1, 0.68, 0.36], cookie: [1, 0.72, 0.4], man: [1, 0.7, 0.4], cane: [1, 0.56, 0.5], candy: [1, 0.5, 0.46], mint: [0.5, 1, 0.66], cabin: [1, 0.76, 0.36], 'cabin-dark': [0.8, 0.7, 1],
   horse: [1, 0.76, 0.42], drum: [1, 0.6, 0.45], spinner: [1, 0.8, 0.4], cube: [1, 0.82, 0.4], soldier: [1, 0.6, 0.5], musicbox: [1, 0.8, 0.5],
+  goldbell: [1, 0.78, 0.36], silverbell: [0.75, 0.86, 1], whitebell: [1, 0.92, 0.76], chime: [1, 0.8, 0.4], trio: [1, 0.8, 0.45], whitebow: [0.9, 0.93, 1], pearl: [1, 0.9, 0.75], harp: [1, 0.8, 0.4], sash: [0.95, 0.95, 1],
 };

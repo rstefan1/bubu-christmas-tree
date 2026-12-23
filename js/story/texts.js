@@ -61,4 +61,21 @@ export const STORIES = {
     ],
     names: { swaddle: 'Scutecele', manger: 'Ieslea', prophecy: 'Cartea proorocului' },
   },
+  5: {
+    title: 'Îngerii și păstorii',
+    things: ['sheep', 'glory', 'manger'],
+    steps: [
+      { needs: 'sheep', ask: 'Ce păzeau păstorii noaptea?', scenes: [
+        { picture: 1, text: 'Niște păstori își păzeau turma, noaptea, pe câmp.', from: 'Luca 2, 8' }] },
+      { needs: 'glory', ask: 'Ce a strălucit în jurul lor?', scenes: [
+        { picture: 2, text: 'A venit îngerul, iar slava Domnului a strălucit.', from: 'Luca 2, 9' },
+        { picture: 2, text: '„Nu vă temeți! Vă vestesc o bucurie mare.”', from: 'Luca 2, 10' },
+        { picture: 2, text: '„Vi s-a născut azi Mântuitor: Hristos Domnul!”', from: 'Luca 2, 11' }] },
+      { needs: 'manger', ask: 'Unde aveau să-L găsească pe Prunc?', scenes: [
+        { picture: 3, text: 'Mulți îngeri Îl lăudau pe Dumnezeu:', from: 'Luca 2, 13' },
+        { picture: 3, text: '„Slavă întru cei de sus lui Dumnezeu!”', from: 'Luca 2, 14' },
+        { picture: 4, text: 'Păstorii au venit și L-au găsit pe Prunc.', from: 'Luca 2, 16' }] },
+    ],
+    names: { sheep: 'Oița', glory: 'Lumina', manger: 'Ieslea' },
+  },
 };

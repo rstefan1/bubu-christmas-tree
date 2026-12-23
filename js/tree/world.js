@@ -12,6 +12,7 @@ const SWING = 15, DAMP = 1.5; // of the ornaments on their threads
 export class World {
   constructor(plan, kept, listener) {
     this.level = growLevel(plan);
+    this.breaking = [];                   // what cracks, is gone, or grows back
     this.kept = kept;                     // {stars, items, lantern, done} from the save
     this.tell = listener || function () {};
     this.time = 0;
@@ -31,9 +32,9 @@ export class World {
       });
     });
     this.level.way.forEach((node, k) => { if (node.surface.on === undefined) node.surface.order = k; });
+    this.level.gates.forEach(gate => { if (kept.done || gate.row < this.litRow()) this.open(gate, true); });
     this.level.wheels.forEach(wheel => wheel.seats.forEach(seat => { seat.order = wheel.order; }));
     this.movers = this.level.trains.concat(...this.level.wheels.map(wheel => wheel.seats));
-    this.breaking = [];                   // what cracks, is gone, or grows back
     this.gust = 0;
     this.helper = null;
     this.falls = {};
@@ -53,6 +54,7 @@ export class World {
     this.at = place.surface.order || 0;
     this.support = place.surface;
     this.aim();
+    this.goal = this.held(this.goal);
     this.spark.x = place.x + 120;
     this.spark.y = place.y - 260;
   }
@@ -61,6 +63,43 @@ export class World {
     const limb = this.level.limbs.filter(item => item.lantern === this.kept.lantern && !item.crown)[0];
     if (limb) return { x: limb.x, y: limb.y, surface: limb };
     return { x: this.level.start.x, y: 0, surface: this.floor };
+  }
+
+  /** The row of the last lantern. */
+  litRow() {
+    const limb = this.level.limbs.filter(item => item.lantern === this.kept.lantern)[0];
+    return limb && !limb.crown ? limb.row : -1;
+  }
+
+  // ---- gates --------------------------------------------------------------------------------
+
+  /** What waited for a gate appears. `before`: it was opened in an earlier visit. */
+  open(gate, before) {
+    gate.done = true;
+    for (const item of gate.opens) {
+      item.gone = 0;
+      if (before) continue;
+      item.grow = 0.4;
+      this.breaking.push(item);
+    }
+  }
+
+  /** The way does not go on past a closed gate: what is still to be done there comes first. */
+  held(goal) {
+    const place = this.level.way.indexOf(goal);
+    for (const gate of this.level.gates) if (!gate.done && place >= gate.from) return this.level.way[gate.from + gate.next];
+    return goal;
+  }
+
+  /** A bell of a tune was touched. */
+  ring(item) {
+    const gate = this.level.gates.filter(one => one.list && one.list.indexOf(item) >= 0)[0];
+    const right = !gate.done && gate.order[gate.next] === item;
+    if (right) gate.next++;
+    this.tell('chime', { item, right, gate }, this);
+    if (!right || gate.next < gate.order.length) return;
+    this.open(gate);
+    this.tell('melody', gate, this);
   }
 
   // ---- places -------------------------------------------------------------------------------
@@ -137,13 +176,21 @@ export class World {
     if (this.moving.indexOf(item) < 0) this.moving.push(item);
   }
 
+  /** Everything that hangs around a place starts to swing. */
+  swing(x, y) {
+    const band = Math.floor(y / BAND);
+    for (let k = band - 4; k <= band + 3; k++) for (const item of this.bands[k] || []) if (!item.still && Math.abs(item.x - x) < 1500) this.push(item, (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.4));
+  }
+
   landed(item) {
     const before = this.support;
     if (before && before !== item && item.y - before.y > (before.moves ? 560 : 330) && !this.carry) this.fell(before);
     this.support = item;
     if (item.order !== undefined && !item.floor) this.at = item.order;
+    if (item.note) this.ring(item);
     if (item.bubble) this.goal = item.next;
     else this.aim();
+    this.goal = this.held(this.goal);
     this.push(item, clamp(this.bubu.vx / 2600 + (this.bubu.x - this.surfaceX(item)) / -900, -0.3, 0.3));
     if (item.crumble && !item.crack) {
       item.crack = item.crumble;
@@ -315,7 +362,7 @@ export class World {
       if (!bubu.on && !bubu.ride && bubu.vy > 0 && bubu.y - bubu.fallFrom > LOST) this.rescue();
     }
     for (const ride of this.level.rides) {
-      if (Math.abs(ride.stars[2].y - bubu.y) > 700) continue;
+      if (!ride.stars.length || Math.abs(ride.stars[2].y - bubu.y) > 700) continue;
       for (const star of ride.stars) if (Math.abs(star.x - bubu.x) < 100 && Math.abs(star.y - bubu.y + 80) < 130) this.star(star.id, null, star.x, star.y);
     }
     for (const item of this.level.items) {

@@ -147,6 +147,8 @@ const surprises = {
   sweets: thing => { game.view.sweets(thing.x, thing.y); surprise('sweets', 'O surpriză: plouă cu bomboane!'); },
   dance: thing => { game.view.dance(thing.x, thing.y); surprise('dance', 'O surpriză: omuleții dansează!'); },
   plane: thing => { game.view.plane(thing.x, thing.y); surprise('plane', 'O surpriză: un avion de lemn!'); },
+  doves: thing => { game.view.birds(thing.x, thing.y - 60); sound.effect('birds'); surprise('doves', 'O surpriză: porumbei albi!'); },
+  carillon: thing => { game.world.swing(thing.x, thing.y); surprise('carillon', 'O surpriză: toți clopoții sună!', 'carillon'); },
   musicbox: thing => { game.view.burst(thing.x, thing.y, 40, [1, 0.8, 0.5], 420, 18); surprise('musicbox', 'O surpriză: cutia cântă!', 'tune'); },
 };
 
@@ -176,6 +178,16 @@ function listen(what, thing, world) {
   else if (what === 'crumble') view.crumble(thing);
   else if (what === 'gust') view.gust(thing);
   else if (what === 'train') sound.effect('train');
+  else if (what === 'chime') {
+    // Only the bells of the tune are heard, and only when it is their turn.
+    if (thing.right || thing.gate.done) sound.effect('chime', thing.item.note);
+    if (thing.right) view.burst(thing.item.x, thing.item.y + 60, 22, [1, 0.88, 0.5], 330, 15);
+  } else if (what === 'melody') {
+    setTimeout(() => sound.phrase(thing.phrase), 500);
+    view.jolly = 1.6;
+    for (const item of thing.opens) view.burst(item.x, item.y, 26, [0.9, 0.95, 1], 340, 16);
+    advise('sash');
+  }
   else if (what === 'helper') sound.effect(what);
   else if (what === 'bounce') { view.burst(bubu.x, bubu.y, 14, [0.5, 0.75, 1], 300, 14); }
   else if (what === 'ride') { if (!thing.draft) sound.effect('ride'); }
@@ -196,11 +208,18 @@ function listen(what, thing, world) {
   else if (what === 'crown') reachTop(world);
 }
 
+/** Says one of the hints of the tree, once, in the first climb. */
+function advise(name) {
+  const text = !kept.done && (plan.hints || {})[name];
+  if (!text || game.told[name]) return;
+  game.told[name] = 1;
+  ui.caption(text, 4.5);
+}
+
 /** Short advice, only in the first climb and only where it is needed. */
 function hint(world, thing) {
   if (kept.done) return;
-  const next = world.target().surface, hints = plan.hints || {};
-  const advise = name => { if (hints[name] && !game.told[name]) { game.told[name] = 1; ui.caption(hints[name], 4.5); } };
+  const next = world.target().surface;
   if (thing.type && /^gift/.test(thing.type)) advise('gift');
   if (thing.crumble) advise('crumble');
   if (thing.leave && plan.lift === 'draft') advise('draft');
@@ -209,6 +228,8 @@ function hint(world, thing) {
   if (next.train) advise('train');
   if (next.wheel) advise('wheel');
   if (next.seesaw) advise('seesaw');
+  if (next.note) advise('melody');
+  if (next.type === 'harp') advise('harp');
   if (plan.id > 1 || game.hints > 5) return;
   const tell = (order, text) => { if (game.hints === order) { game.hints++; ui.caption(text, 4.5); } };
   if (thing.type && KINDS[thing.type] && world.count > 5) tell(1, $('jump').hidden ? 'Ține apăsat Space ca să planezi.' : 'Ține apăsat butonul ca să planezi.');

@@ -4,6 +4,7 @@ import { KINDS, LIGHTS } from './kinds.js';
 import { BULB_LIGHT } from './scenery.js';
 
 const WARM = [1, 0.72, 0.4], GOLD = [1, 0.8, 0.36], WHITE = [1, 0.95, 0.85];
+const NOTES = [[1, 0.45, 0.4], [1, 0.8, 0.35], [0.5, 1, 0.6], [0.45, 0.75, 1], [0.85, 0.55, 1]];     // light of the bells with notes
 const HEIGHT = 1080, NARROW = 900;      // the least of the tree seen: units high, units wide
 const RUN = ['bubu-run0', 'bubu-run1', 'bubu-run2', 'bubu-run3', 'bubu-run4', 'bubu-run5'];
 
@@ -245,7 +246,13 @@ export class View {
     for (let band = Math.floor((this.top - 80) / 300); band <= Math.floor((this.top + this.height + 460) / 300); band++) {
       for (const item of world.bands[band] || []) if (item.x > this.left - 460 && item.x < this.left + this.width + 460) shown.push(item);
     }
+    for (const one of level.decor) if (this.seen(one.x, one.y, 260)) {
+      const gate = level.gates.filter(other => other.row === one.row)[0];
+      if (gate && gate.done) gfx.glow(one.x, one.y, 300, GOLD, 0.5 + 0.06 * Math.sin(this.time * 1.7 + one.x));
+      this.sprite(one.name, one.x, one.y + Math.sin(this.time * 1.1 + one.x) * 5, 0.8, Math.sin(this.time * 0.8 + one.x) * 0.03);
+    }
     for (const item of shown) {
+      if (item.held && !item.held.done) continue;
       if (item.limb) {
         if (item.lantern !== undefined) this.lantern(item);
         if (item.crown) this.crown(item);
@@ -259,11 +266,22 @@ export class View {
       if (item.crack > 0) turn += Math.sin(this.time * 46) * 0.022 * (1.4 - item.crack / item.crumble);
       if (item.surprise && !stars[item.id] && Math.abs(item.x - world.bubu.x) < 620 && Math.abs(item.y - world.bubu.y) < 420) turn += Math.sin(this.time * 17) * 0.018 * (Math.sin(this.time * 2.1) > 0 ? 1 : 0.2);
       const x = item.hookX + Math.sin(item.angle) * item.thread, y = item.hookY + Math.cos(item.angle) * item.thread;
-      const lit = stars[item.id];
-      if (lit) gfx.glow(x - Math.sin(turn) * what.middle, y + what.middle, what.size * 2.15, LIGHTS[item.type], 0.50 + 0.07 * Math.sin(this.time * 1.3 + item.id));
+      const lit = stars[item.id], gate = item.note && level.gates.filter(one => one.row === item.row)[0];
+      if (gate) {
+        // A bell of the tune: it shines when its time comes, and goes on shining after it was rung in its turn.
+        const turn_ = gate.order.indexOf(item), color = NOTES[turn_ % NOTES.length];
+        if (gate.done || turn_ < gate.next) gfx.glow(x, y + what.middle, 270, color, 0.6);
+        else if (turn_ === gate.next) gfx.glow(x, y + what.middle, 400 + 40 * Math.sin(this.time * 5), color, 1);
+      } else if (lit) gfx.glow(x - Math.sin(turn) * what.middle, y + what.middle, what.size * 2.15, LIGHTS[item.type], 0.50 + 0.07 * Math.sin(this.time * 1.3 + item.id));
       if (item.type === 'cabin') gfx.glow(x, y + 210, 230, WARM, 0.75 + 0.12 * Math.sin(this.time * 2.4));
       this.thread(item.hookX, item.hookY + 10, x, y + 3);
       this.sprite(item.type, x, y, size, -turn);
+      if (gate && !gate.done && gate.order[gate.next] === item) {
+        // Rings of light go out from the bell that is wanted.
+        const color = NOTES[gate.next % NOTES.length], beat = this.time * 0.9 % 1;
+        gfx.glow(x, y + what.middle, 190, color, 0.45 + 0.25 * Math.sin(this.time * 5));
+        for (let k = 0; k < 10; k++) gfx.glow(x + Math.cos(k * 0.628) * (90 + 130 * beat), y + what.middle + Math.sin(k * 0.628) * (90 + 130 * beat), 30, color, 1 - beat);
+      }
       if (item.bow === undefined) item.bow = item.id % 5 === 0;
       if (item.bow) this.sprite('bow', item.hookX, item.hookY + 4, 0.72, 0);
       if (!lit) {
