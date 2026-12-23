@@ -22,6 +22,7 @@ const HOUSE = HOUSE_A.concat(HOUSE_B);
 
 export const houseSong = {
   pace: 0.235,
+  steps: 32 * 6,
   step(audio, beat, when) {
     const bar = Math.floor(beat / 6) % 32, part = beat % 6, chord = HOUSE_CHORDS[bar % 16];
     // The second time round only the harp plays, so that the tune does not tire.
@@ -51,25 +52,44 @@ export const storySong = {
 };
 
 /**
- * Most songs are made alike: a melody over chords, one chord for a bar. The first time the melody sings,
- * the second time only the others play, so that the tune does not tire.
+ * Most songs are made alike: a melody over chords, one chord for a bar. With two `rounds` the melody sings
+ * only in the first one, so that the tune does not tire. A melody may have notes shorter than a step.
  */
-function song(pace, bar, chords, melody, sing, others) {
-  const tune = [];
-  for (const [note, long] of melody) {
-    tune.push([note, long]);
-    for (let k = 1; k < long; k++) tune.push(null);
+function song(pace, bar, chords, melody, sing, others, rounds) {
+  const count = chords.length, long = count * bar, tune = [];
+  for (let k = 0; k < long; k++) tune.push([]);
+  let at = 0;
+  for (const [note, steps] of melody) {
+    if (note) tune[Math.floor(at)].push([note, at % 1, steps]);
+    at += steps;
   }
+  if (at !== long) console.warn('a melody of ' + at + ' steps for ' + long);
   return {
     pace,
+    steps: long * (rounds || 2),
     step(audio, beat, when) {
-      const count = chords.length, number = Math.floor(beat / bar) % (count * 2), sings = number < count;
-      const now = tune[beat % tune.length];
-      if (sings && now && now[0]) sing(audio, now[0], when, now[1] * pace);
-      others(audio, chords[number % count], beat % bar, number, when, sings);
+      const place = beat % this.steps, sings = place < long;
+      if (sings) for (const [note, late, steps] of tune[place]) sing(audio, note, when + late * pace, steps * pace);
+      others(audio, chords[Math.floor(place / bar) % count], place % bar, Math.floor(place / bar), when, sings);
     },
   };
 }
+
+/** Several songs, one after another, with a short silence between them. */
+function chain(...songs) {
+  const REST = 6, all = songs.reduce((sum, one) => sum + one.steps + REST, 0);
+  return {
+    pace: songs[0].pace,
+    step(audio, beat, when) {
+      let place = beat % all, k = 0;
+      while (place >= songs[k].steps + REST) place -= songs[k++].steps + REST;
+      this.pace = songs[k].pace;
+      if (place < songs[k].steps) songs[k].step(audio, place, when);
+    },
+  };
+}
+
+const higher = (melody, by) => melody.map(([note, long]) => [note && note + by, long]);
 
 // In the snowy forest: a flute in the still air, in G.
 const G = [55, 59, 62], Am = [57, 60, 64], Bm = [54, 59, 62], C = [48, 55, 64], D = [50, 57, 66], Em = [52, 59, 67];
@@ -125,4 +145,75 @@ export const nativitySong = song(0.36, 6, [[41, 60, 69], [46, 58, 65], [41, 57, 
   if (part === 0 || part === 2 || part === 4) audio.harp(chord[part / 2] + (part ? 12 : 0), when, sings ? 0.34 : 0.5, audio.music);
 });
 
-export const SONGS = { house: houseSong, forest: forestSong, kitchen: kitchenSong, workshop: workshopSong, story: storySong, nativity: nativitySong };
+// ---- carols -----------------------------------------------------------------------------------
+// Old Romanian carols; only their melodies are taken over, the rest is made for this game.
+
+const F = [53, 57, 60], Bb = [46, 58, 65], Dm = [50, 57, 65], Gm = [43, 58, 62], FC = [48, 57, 65], Am7 = [45, 60, 64], CC = [48, 58, 64];
+
+// "Domnuleț și Domn din cer", after Gheorghe Cucu: in grandmother's house.
+const LORD = [[69, 1], [72, 1], [67, 4], [67, 2], [65, 4], [69, 1], [72, 1], [72, 3], [70, 0.5], [69, 0.5], [67, 2], [65, 4], [65, 3], [67, 1], [65, 1], [64, 1], [62, 2], [62, 4], [67, 2], [69, 4]];
+export const lordSong = song(0.27, 6, [Am7, F, F, Bb, Dm, Gm, FC, F, Am7, F, F, Bb, Dm, Gm, FC, F],
+  LORD.concat([[69, 4], [0, 2]], LORD, [[67, 2], [65, 3], [0, 1]]),
+  (audio, note, when, long) => { audio.box(note + 12, when, 0.5, audio.music); audio.flute(note, when, long, 0.35); },
+  (audio, chord, part, bar, when) => {
+    if (part === 0) audio.harp(chord[0], when, 0.8, audio.music);
+    if (part === 2 || part === 4) audio.harp(chord[part / 2] + 12, when, 0.34, audio.music);
+    if (part === 0) for (const tone of chord) audio.strings(tone + 12, when, 6 * 0.27, 0.5);
+  }, 1);
+
+// "La Vitleem colo-n jos", from Suceava: on the way through the forest.
+const DOWN = [[62, 2], [69, 2], [67, 2], [69, 2], [65, 2], [67, 2], [69, 2], [65, 2], [67, 3], [69, 1], [67, 2], [65, 2], [64, 2], [62, 2], [62, 2], [60, 2], [62, 1], [64, 1], [65, 1], [64, 1], [65, 3], [64, 1],
+  [67, 3], [69, 1], [67, 2], [65, 2], [64, 2], [62, 2], [62, 4]];
+const DOWN_CHORDS = [Dm, Dm, F, F, CC, CC, Am7, Dm, Dm, F, CC, CC, Am7, Dm], REST = [[0, 8]];
+const lift = (chords, by) => chords.map(chord => chord.map(tone => tone + by));
+export const downSong = song(0.25, 4, lift(DOWN_CHORDS.concat([Dm, Dm], [Dm, Dm, Dm, F, Bb, Bb, F, Gm, Dm, F, Am7, Am7], DOWN_CHORDS, [Dm, Dm]), 2),
+  higher(DOWN.concat(REST, [[69, 2], [70, 2], [69, 2], [70, 2], [69, 2], [70, 2], [69, 4], [74, 6], [72, 1], [74, 1], [72, 4], [70, 4], [69, 2], [70, 2], [69, 2], [67, 2], [69, 7], [0, 1]], DOWN, REST), 14),
+  (audio, note, when, long) => audio.flute(note, when, long, 0.75),
+  (audio, chord, part, bar, when) => {
+    if (part === 0) audio.harp(chord[0], when, 0.7, audio.music);
+    if (part === 2) audio.harp(chord[1], when, 0.4, audio.music);
+    if (part === 1 || part === 3) audio.harp(chord[2] + (part === 3 ? 12 : 0), when, 0.26, audio.music);
+    if (part === 0 && bar % 2 === 0) for (const tone of chord) audio.strings(tone + 12, when, 8 * 0.25, 0.5);
+  }, 1);
+
+// "Praznic luminos": in the kitchen.
+const FEAST = [[65, 1], [65, 1], [64, 1], [65, 1], [67, 4], [69, 1], [72, 1], [70, 1], [69, 1], [67, 3], [0, 1]];
+export const feastSong = song(0.23, 4, lift([F, CC, F, CC, F, CC, F, CC, F, Bb, Bb, CC, Bb, CC, Bb, FC], -5),
+  higher(FEAST.concat(FEAST, [[69, 1], [65, 1], [67, 1], [69, 1], [70, 3], [72, 1], [74, 1], [72, 1], [70, 1], [69, 1], [67, 1.5], [69, 0.5], [70, 1], [72, 1],
+    [70, 2], [69, 2], [67, 1], [67, 1], [72, 2], [70, 2], [69, 2], [67, 1], [67, 1], [65, 2]]), 7),
+  (audio, note, when) => { audio.pluck(note, when, 0.7); audio.box(note, when, 0.36, audio.music); },
+  (audio, chord, part, bar, when) => {
+    if (part === 0) audio.pluck(chord[0], when, 0.9);
+    if (part === 2) audio.pluck(chord[0] + 7, when, 0.55);
+    if (part === 1 || part === 3) { audio.pluck(chord[1], when, 0.34); audio.pluck(chord[2], when, 0.34); }
+  }, 1);
+
+// "Astăzi s-a născut Hristos", after Timotei Popovici: in the workshop.
+const TODAY = [[62, 1], [67, 1], [67, 1], [67, 1], [71, 1], [71, 1], [69, 2]];
+const TODAY_ALL = TODAY.concat(TODAY, [[72, 1], [72, 1], [71, 2], [76, 1], [76, 1], [74, 2], [72, 1], [71, 1], [69, 1], [69, 1], [67, 3], [0, 1]]);
+export const todaySong = song(0.26, 4, [G, G, G, G, C, C, Am, G, G, G, G, G, C, C, Am, G], TODAY_ALL.concat(higher(TODAY_ALL, 12)),
+  (audio, note, when, long) => { audio.box(note < 74 ? note + 12 : note, when, 0.42, audio.music); if (note < 77) audio.flute(note, when, long, 0.4); },
+  (audio, chord, part, bar, when) => {
+    if (part === 0) audio.harp(chord[0] - 12, when, 0.75, audio.music);
+    if (part === 2) audio.harp(chord[2] - 12, when, 0.55, audio.music);
+    if (part % 2) for (const tone of chord) audio.pluck(tone, when, 0.22);
+    if (part === 2 || (part === 3 && bar % 2)) audio.tick(when, 0.7);
+  }, 2);
+
+// "O, ce veste minunată", as sung with Dumitru Georgescu Kiriac: for the Birth of the Lord.
+const NEWS = [[62, 1], [62, 1], [67, 2], [67, 2], [69, 2], [72, 2], [71, 4], [69, 2]];
+const NEWS_END = [[74, 3], [71, 1], [72, 1], [71, 1], [69, 2], [71, 3], [72, 1], [71, 1], [69, 1], [67, 2], [66, 1], [67, 1], [69, 1], [71, 1], [69, 3], [67, 1]];
+export const newsSong = song(0.36, 4, [G, G, Am, G, D, G, Am, G, D, G, Am, Em, G, D, D, G, G, Am, Em, G, D, D, G, G],
+  [[0, 2]].concat(NEWS, NEWS.slice(0, -1), [[69, 4]], NEWS_END, [[71, 4]], NEWS_END, [[67, 4], [0, 4]]),
+  (audio, note, when, long) => { audio.flute(note, when, long, 0.7); audio.box(note + 12, when, 0.22, audio.music); },
+  (audio, chord, part, bar, when) => {
+    if (part === 0) for (const tone of chord) audio.strings(tone, when, 4 * 0.36, 0.9);
+    if (part === 0) audio.harp(chord[0], when, 0.55, audio.music);
+    if (part === 1 || part === 2 || part === 3) audio.harp(chord[part === 2 ? 2 : 1] + 12, when, 0.22, audio.music);
+  }, 1);
+
+/** Every tree has its own tune and its own carol. */
+export const SONGS = {
+  house: chain(houseSong, lordSong), forest: chain(forestSong, downSong), kitchen: chain(kitchenSong, feastSong), workshop: chain(workshopSong, todaySong),
+  story: storySong, nativity: chain(newsSong, nativitySong),
+};
