@@ -9,8 +9,9 @@ from concurrent.futures import ProcessPoolExecutor
 import cv2
 import numpy as np
 
+import bells
 import pack
-from brush import Sheet, curve, glow, hexa, mix, noise, oval, smooth
+from brush import Sheet, curve, glow, hexa, mix, noise, oval, put, smooth
 from ornaments import shaded
 
 SIZE = 720
@@ -182,7 +183,7 @@ def feathers(f, x, y, side, long, spread=(20, 100), seed=31):
             sheet.line(np.vstack([shape, shape[:1]]), hexa('#a88650'), f.u * .018)
 
 
-def gavriil(sheet, x, y, tall, way=1, flying=False):
+def gavriil(sheet, x, y, tall, way=1, flying=False, mantle=OCHRE):
     """The Archangel Gabriel: white tunic, golden mantle, a ribbon in his hair, a staff, a blessing hand."""
     f = Figure(sheet, x, y, tall, way)
     hx, hy = .14, -7.05
@@ -205,7 +206,7 @@ def gavriil(sheet, x, y, tall, way=1, flying=False):
     drop = [(-.62, -6.22), (-.20, -6.22), (.30, -5.10), (.74, -4.30), (.70, -3.30), (.36, -2.50), (-.20, -2.0), (-.88, -1.7), (-1.16, -2.4), (-1.12, -4.0), (-1.02, -5.4)]
     if flying:
         drop = [(-.62, -6.22), (-.20, -6.22), (.30, -5.10), (.70, -4.30), (.44, -3.40), (-.20, -2.60), (-1.10, -1.55), (-1.90, -1.35), (-1.50, -2.6), (-1.16, -4.0), (-1.02, -5.4)]
-    f.cloth(drop, OCHRE, 4, 24, lean=-.10, light=.42, count=160)
+    f.cloth(drop, mantle, 4, 24, lean=-.10, light=.42, count=160)
     # The left hand holds the staff.
     staff = f.at([(-.98, -7.7), (-.62, -.6)] if not flying else [(-1.35, -7.2), (.05, -1.7)])
     sheet.line(staff, hexa('#7a4a14'), f.u * .090), sheet.line(staff, hexa('#f0c763'), f.u * .050)
@@ -796,11 +797,113 @@ def god_with_us():
     return base
 
 
+# ---- angels and shepherds -----------------------------------------------------------------------------
+
+def flock(base, places):
+    """Sheep of different sizes: (x, y of the feet, width, looks left)."""
+    base = base.astype(np.float32)
+    for x, y, wide, left in places:
+        put(base, bells.sheep(170), x, y, wide / 170, 0, (85, 153), left, (.86, .86, .96))
+    return base
+
+
+def field(seed=61, dawn=.95):
+    """The field at night, with Bethlehem far away on its hill."""
+    sheet = scene()
+    night_sky(sheet, seed, dawn)
+    hills(sheet, 4, ((.60, .03, '#38406a', '#5c6490'),))
+    town(sheet, 520, 420, .50, .40, 66)
+    hills(sheet, 7, ((.68, .03, '#2c3a4e', '#4c5f74'), (.80, .025, '#243226', '#4c6244')))
+    x, y = sheet.grid()
+    rng = np.random.default_rng(seed)
+    for _ in range(420):
+        px, py = rng.uniform(0, SIZE), rng.uniform(560, SIZE)
+        sheet.line([(px, py), (px + rng.uniform(-5, 5), py - rng.uniform(6, 15))], hexa(('#3b5238', '#5d7850', '#7d9464')[rng.integers(3)]), 2.6, .8)
+    return sheet
+
+
+def watch():
+    """Shepherds keep watch over their flock."""
+    base = field().picture()[..., :3].copy()
+    glow(base, 352, 610, 330, hexa('#ff9a40'), .70)
+    base = flock(base, ((520, 560, 84, True), (606, 584, 96, True), (600, 520, 60, False), (150, 548, 76, False), (470, 530, 56, False)))
+
+    def draw(s):
+        man(s, 206, 668, 330, 1, RUST, BROWN, staff=True, seed=501)
+        man(s, 500, 668, 318, -1, OLIVE, GREY, GREY, staff=True, seed=503)
+        for k, (a, b) in enumerate((((310, 652), (392, 632)), ((316, 634), (396, 654)), ((330, 656), (372, 626)))):
+            s.line([a, b], hexa('#2a160c'), 15), s.line([a, b], hexa('#6e4526'), 9)
+        x, y = s.grid()
+        for k, (dx, high, tones) in enumerate(((0, 92, '#e8641c'), (-13, 62, '#f59a2e'), (12, 66, '#f59a2e'), (0, 46, '#ffe08a'))):
+            fire = curve(np.array([(0, -high), (17, -high * .45), (15, -8), (0, 0), (-15, -8), (-17, -high * .42), (0, -high)]) + (352 + dx, 640), 40)
+            s.lay(hexa(tones), s.mask(fire))
+    base = people(base, draw)
+    base = flock(base, ((276, 700, 112, False), (440, 704, 118, True)))
+    glow(base, 352, 600, 120, hexa('#ffd080'), .55)
+    return base
+
+
+def glory_shone():
+    """The angel of the Lord stands before the shepherds."""
+    base = field(63).picture()[..., :3].copy()
+    glow(base, 372, 230, 560, hexa('#ffd98a'), .95), glow(base, 372, 230, 260, hexa('#fff4cc'), .60)
+    base = flock(base, ((560, 590, 90, True), (112, 580, 84, False)))
+
+    def draw(s):
+        gavriil(s, 386, 452, 390, -1, True)
+        man(s, 176, 688, 300, 1, RUST, BROWN, raised=True, seed=505)
+        man(s, 562, 692, 300, -1, OLIVE, GREY, GREY, raised=True, seed=507)
+        man(s, 300, 706, 236, 1, SLATE, OCHRE, beard=False, seed=509)
+    base = people(base, draw)
+    base = flock(base, ((420, 706, 104, True),))
+    glow(base, 372, 150, 170, hexa('#ffedb8'), .22)
+    return base
+
+
+def host():
+    """A multitude of angels praise God above Bethlehem."""
+    sheet = scene()
+    night_sky(sheet, 65, 1.05)
+    hills(sheet, 4, ((.76, .03, '#38406a', '#5c6490'),))
+    town(sheet, 370, 590, .92, .46, 66)
+    hills(sheet, 7, ((.88, .025, '#243226', '#4c6244'),))
+    base = sheet.picture()[..., :3].copy()
+    glow(base, 360, 150, 620, hexa('#ffd98a'), 1.0), glow(base, 360, 130, 300, hexa('#fff6d8'), .8)
+    rose, sky, leaf = ('#5a1f34', '#99475c', '#cf8088', '#f0bcb4', '#ffe6da'), SKY, ('#27432e', '#4f7a50', '#8bb27a', '#c6dcaa', '#eef5d6')
+    small = ((120, 330, 190, 1, sky), (610, 330, 190, -1, rose), (250, 250, 170, 1, leaf), (478, 250, 170, -1, OCHRE), (364, 200, 160, 1, rose))
+    base = people(base, lambda s: [gavriil(s, x, y, tall, way, True, tones) for x, y, tall, way, tones in small])
+    base = 1 - (1 - np.clip(base, 0, 1)) * (1 - .16 * hexa('#ffe6a8'))
+    large = ((236, 470, 290, 1, OCHRE), (496, 470, 290, -1, sky))
+    return people(base, lambda s: [gavriil(s, x, y, tall, way, True, tones) for x, y, tall, way, tones in large])
+
+
+def they_found_him():
+    """The shepherds find Mary, Joseph and the Child in the manger."""
+    sheet = scene()
+    cave(sheet, 424)
+    base = sheet.picture()[..., :3].copy()
+    glow(base, 430, 420, 260, hexa('#ffd890'), .75)
+    base = light_from_above(base, 420, (452, 412), .55)
+
+    def draw(s):
+        maria(s, 330, 640, 330, 1, 'pray', .8)
+        iosif(s, 610, 650, 345, -1)
+        crib(s, 382, 470, 176, 70)
+        straw(s, 388, 450, 164, 24, 45)
+        child(s, 424, 440, 132)
+        man(s, 130, 668, 330, 1, RUST, BROWN, seed=511), man(s, 226, 700, 312, 1, OLIVE, GREY, GREY, staff=True, seed=513)
+    base = people(base, draw)
+    base = flock(base, ((330, 704, 120, False), (520, 700, 110, True)))
+    glow(base, 436, 440, 110, hexa('#fff0c0'), .28)
+    return base
+
+
 STORIES = {
     'annunciation': (1, [nazareth, at_home, greeting, answer]),
     'journey': (2, [command, everybody_leaves, on_the_way, bethlehem]),
     'no-room': (3, [at_the_gate, the_time, no_room]),
     'nativity': (4, [nativity, in_the_manger, god_with_us]),
+    'shepherds': (5, [watch, glory_shone, host, they_found_him]),
 }
 
 
