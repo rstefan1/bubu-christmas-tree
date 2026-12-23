@@ -107,15 +107,15 @@ def trio(width=220, seed=210):
     return sheet.picture(), (cx, w * .02)
 
 
-def white_bow(width=250, seed=220):
-    """A large rosette of white silk with a small golden bell."""
+def white_bow(width=250, seed=220, tones=SILK):
+    """A large rosette of silk with a small golden bell."""
     w = width
     sheet = Sheet(w * 1.12, w * 1.22)
     cx = w * .56
     x, y = sheet.grid()
     loop(sheet, cx, w * .075, w * .060, w * .021)
     sheet.line([(cx, w * .13), (cx, w * .3)], hexa(GOLD['mid']), w * .018)
-    tie(sheet, cx, w * .44, w * .98, SILK, seed)
+    tie(sheet, cx, w * .44, w * .98, tones, seed)
     picture, ring = open_bell(int(w * .30), BRASS, seed=seed + 1)
     big = cv2.resize(picture, None, fx=sheet.fine, fy=sheet.fine, interpolation=cv2.INTER_CUBIC).clip(0, 1)
     top, left = int(w * .50 * sheet.fine), int((cx - ring[0]) * sheet.fine)

@@ -12,6 +12,7 @@ import cv2
 import bells
 import fir
 import forest
+import gifts
 import gingerbread
 import lamps
 import ornaments as o
@@ -126,6 +127,14 @@ TREES = {
         'gift3': (o.gift, 260, ('#0b1230', '#1b2858', '#34488a', '#6f86c0'), ('#8a5a18', '#c8922e', '#efc760', '#fff0b4'), 35), 'bow': (o.bow, 150, ('#0b1a44', '#16306c', '#2f55a4', '#7aa0dc', '#d4e4ff')),
         'item-star': (center, lamps.sky_star), 'item-jerusalem': (center, lamps.jerusalem), 'item-book': (center, lamps.writing),
         **bulbs('red', 'amber', 'green', 'blue'),
+    }),
+    'gifts': ('tree-7', {'room': (gifts.hall,), 'floor': (gifts.carpet,)}, boughs(PINE, MOSS), {
+        'boxwine': (gifts.parcel, 220, gifts.WINE), 'boxblue': (gifts.parcel, 200, gifts.ROYAL, gifts.IVORY, '#c8c0ec', 'dots', .98, 602), 'boxgold': (gifts.parcel, 230, gifts.GILT, gifts.WINE, '#8f5a1e', 'diamonds', .70, 603),
+        'hatbox': (gifts.hatbox,), 'pouch': (gifts.pouch,), 'velvet': (gifts.velvet,), 'redbow': (bells.white_bow, 250, 222, gifts.WINE), 'jack': (gifts.jack,), 'kitten': (gifts.kitten,),
+        'chest': (gifts.chest,), 'springchest': (gifts.jack, 196, False),
+        'gift1': (o.gift, 230, gifts.EMERALD[:4], gifts.GILT[:4], 36), 'gift2': (o.gift, 200, gifts.ROYAL[:4], gifts.IVORY[:4], 37), 'gift3': (o.gift, 270, gifts.WINE[:4], gifts.GILT[:4], 38), 'bow': (o.bow, 150, gifts.GILT),
+        'item-gold': (center, gifts.gold), 'item-incense': (center, gifts.incense), 'item-myrrh': (center, gifts.myrrh),
+        **bulbs('red', 'amber', 'green', 'blue', 'warm'),
     }),
 }
 
