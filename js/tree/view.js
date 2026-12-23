@@ -1,0 +1,300 @@
+// Shows a World: room, tree, ornaments, Bubu, lights. Nothing here changes the game.
+import { clamp, mix } from '../core/random.js';
+import { KINDS, LIGHTS } from './kinds.js';
+import { BULB_LIGHT } from './scenery.js';
+
+const WARM = [1, 0.72, 0.4], GOLD = [1, 0.8, 0.36], WHITE = [1, 0.95, 0.85];
+const HEIGHT = 1080, NARROW = 900;      // the least of the tree seen: units high, units wide
+const RUN = ['bubu-run0', 'bubu-run1', 'bubu-run2', 'bubu-run3', 'bubu-run4', 'bubu-run5'];
+
+export class View {
+  constructor(gfx, world, scenery, art) {
+    this.gfx = gfx;
+    this.world = world;
+    this.scenery = scenery;
+    this.art = art;             // {room, sprites, spritePlaces, bubu, bubuPlaces} as textures
+    this.x = this.y = 0;        // the middle of what is seen
+    this.vx = this.vy = 0;
+    this.frame = 0;
+    this.time = 0;
+    this.effects = [];
+    this.flying = [];
+    this.step = 0;
+    this.effort = 1;            // 1 everything, 0 only what is needed
+    this.counter = { x: 60, y: 50 };
+    this.blink = 3;
+    this.jolly = 0;
+    const lamps = {};
+    for (const lamp of scenery.lamps) {
+      const band = Math.floor(lamp.y / 300);
+      (lamps[band] = lamps[band] || []).push(lamp);
+    }
+    this.lamps = lamps;
+  }
+
+  /** `width` and `height` in real pixels of the canvas. */
+  resize(width, height) {
+    const scale = Math.min(height / HEIGHT, width / NARROW);
+    this.scale = scale;
+    this.width = width / scale;
+    this.height = height / scale;
+    this.scenery.prepare(this.gfx, Math.min(1.25, scale));
+    this.follow(0, true);
+  }
+
+  follow(time, now) {
+    const bubu = this.world.bubu, plan = this.world.level.plan;
+    let x = bubu.x + clamp(bubu.vx * 0.34, -210, 210), y = bubu.y - 90 - this.height * 0.10;
+    if (bubu.ride) x += bubu.look * 160;
+    if (bubu.vy > 500) y += Math.min(240, (bubu.vy - 500) * 0.35);
+    const side = Math.max(0, plan.base + 420 - this.width / 2);
+    x = clamp(x, -side, side);
+    y = Math.min(y, 205 - this.height / 2);
+    y = Math.max(y, this.world.level.tip - 260 + this.height / 2);
+    if (now) { this.x = x; this.y = y; return; }
+    const px = this.x, py = this.y;
+    this.x += (x - this.x) * (1 - Math.exp(-time * 4.2));
+    this.y += (y - this.y) * (1 - Math.exp(-time * (bubu.on ? 4.4 : 3.6)));
+    // Never let her leave the screen on fast flights.
+    this.y = clamp(this.y, bubu.y - this.height * 0.40, bubu.y + this.height * 0.28);
+    if (time > 0) { this.vx = (this.x - px) / time; this.vy = (this.y - py) / time; }
+  }
+
+  // ---- drawing helpers ----------------------------------------------------------------------
+
+  sprite(name, x, y, scale, turn, alpha, flip, tall) {
+    const own = this.art.bubuPlaces[name] !== undefined;
+    const place = own ? this.art.bubuPlaces[name] : this.art.spritePlaces[name];
+    const s = scale * place[6], v = s * (tall || 1), a = turn || 0, cos = Math.cos(a), sin = Math.sin(a), m = flip ? -1 : 1;
+    const ax = cos * s * m, ay = sin * s * m, bx = -sin * v, by = cos * v;
+    this.gfx.draw(own ? this.art.bubu : this.art.sprites, place[0], place[1], place[2], place[3], ax, ay, bx, by,
+      x - ax * place[4] - bx * place[5], y - ay * place[4] - by * place[5], alpha === undefined ? 1 : alpha);
+  }
+
+  thread(x0, y0, x1, y1) {
+    const place = this.art.cord, long = Math.hypot(x1 - x0, y1 - y0) || 1, cos = (x1 - x0) / long, sin = (y1 - y0) / long;
+    this.gfx.draw(place, 0, 0, 8, 8, cos * long / 8, sin * long / 8, -sin * 0.5, cos * 0.5, x0 + sin * 2, y0 - cos * 2, 1);
+  }
+
+  seen(x, y, margin) {
+    return x > this.left - margin && x < this.left + this.width + margin && y > this.top - margin && y < this.top + this.height + margin;
+  }
+
+  // ---- effects ------------------------------------------------------------------------------
+
+  /** `count` sparks that spread from a place. */
+  burst(x, y, count, color, speed, size) {
+    const many = Math.round(count * (this.effort > 0.5 ? 1 : 0.5));
+    for (let k = 0; k < many && this.effects.length < 160; k++) {
+      const a = Math.random() * Math.PI * 2, v = (speed || 260) * (0.35 + Math.random() * 0.8);
+      this.effects.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, age: 0, long: 0.5 + Math.random() * 0.6, color: color || GOLD, size: (size || 15) * (0.6 + Math.random() * 0.8), fall: 420 });
+    }
+  }
+
+  star(x, y, done) {
+    this.flying.push({ x: (x - this.left) / this.width, y: (y - this.top) / this.height, t: 0, done });
+    this.burst(x, y, 12, GOLD, 240, 13);
+  }
+
+  birds(x, y) {
+    for (let k = 0; k < 9; k++) this.effects.push({ bird: true, x: x + (Math.random() - 0.5) * 60, y, vx: (Math.random() - 0.5) * 420, vy: -230 - Math.random() * 190, age: -k * 0.09, long: 5.5, size: 0.7 + Math.random() * 0.35, phase: Math.random() * 6 });
+  }
+
+  // ---- one picture --------------------------------------------------------------------------
+
+  draw(time) {
+    const gfx = this.gfx, world = this.world, bubu = world.bubu;
+    this.frame++;
+    this.time += time;
+    this.follow(time);
+    this.left = Math.round((this.x - this.width / 2) * this.scale) / this.scale;
+    this.top = Math.round((this.y - this.height / 2) * this.scale) / this.scale;
+    gfx.begin(this.left, this.top, this.scale);
+    this.room();
+    const view = { x: this.left, y: this.top, width: this.width, height: this.height };
+    this.scenery.draw(view, this.frame, 1, { x: clamp(this.vx * 0.45, -500, 500), y: clamp(this.vy * 0.45, -650, 650) });
+    this.lights();
+    this.things();
+    this.drawBubu(time);
+    this.particles(time);
+    gfx.end();
+  }
+
+  room() {
+    const room = this.art.room, plan = this.world.level.plan;
+    const k = Math.max(2300 / room.width, (this.width + 260) / room.width, (this.height + 420) / room.height);
+    const side = Math.max(1, plan.base + 420 - this.width / 2), wide = room.width * k, tall = room.height * k;
+    const u = clamp(this.x / side, -1, 1) * 0.5 + 0.5;
+    const low = 205 - this.height / 2, high = this.world.level.tip - 260 + this.height / 2;
+    const v = clamp((this.y - high) / (low - high), 0, 1);
+    this.gfx.draw(room, 0, 0, room.width, room.height, k, 0, 0, k, this.left - (wide - this.width) * u, this.top - (tall - this.height) * v, 1);
+  }
+
+  lights() {
+    const b0 = Math.floor((this.top - 90) / 300), b1 = Math.floor((this.top + this.height + 90) / 300);
+    for (let band = b0; band <= b1; band++) for (const lamp of this.lamps[band] || []) {
+      if (!this.seen(lamp.x, lamp.y, 100)) continue;
+      const beat = 0.62 + 0.24 * Math.sin(this.time * (lamp.name === 'warm' ? 1.1 : 2.4) + lamp.phase);
+      this.gfx.glow(lamp.x, lamp.y, lamp.size > 0.8 ? 108 : 104, BULB_LIGHT[lamp.name], beat);
+    }
+  }
+
+  things() {
+    const world = this.world, level = world.level, stars = world.kept.stars, gfx = this.gfx;
+    const shown = [];
+    for (let band = Math.floor((this.top - 80) / 300); band <= Math.floor((this.top + this.height + 460) / 300); band++) {
+      for (const item of world.bands[band] || []) if (item.x > this.left - 460 && item.x < this.left + this.width + 460) shown.push(item);
+    }
+    for (const item of shown) {
+      if (item.limb) {
+        if (item.lantern !== undefined) this.lantern(item);
+        if (item.crown) this.crown(item);
+        continue;
+      }
+      const what = KINDS[item.type];
+      if (!what) continue;
+      let turn = item.angle;
+      if (item.surprise && !stars[item.id] && Math.abs(item.x - world.bubu.x) < 620 && Math.abs(item.y - world.bubu.y) < 420) turn += Math.sin(this.time * 17) * 0.018 * (Math.sin(this.time * 2.1) > 0 ? 1 : 0.2);
+      const x = item.hookX + Math.sin(item.angle) * item.thread, y = item.hookY + Math.cos(item.angle) * item.thread;
+      const lit = stars[item.id];
+      if (lit) gfx.glow(x - Math.sin(turn) * what.middle, y + what.middle, what.size * 2.15, LIGHTS[item.type], 0.50 + 0.07 * Math.sin(this.time * 1.3 + item.id));
+      this.thread(item.hookX, item.hookY + 10, x, y + 3);
+      this.sprite(item.type, x, y, 1, -turn);
+      if (item.bow === undefined) item.bow = item.id % 5 === 0;
+      if (item.bow) this.sprite('bow', item.hookX, item.hookY + 4, 0.72, 0);
+      if (!lit) {
+        const up = item.y - 74 + Math.sin(this.time * 2.2 + item.id) * 5;
+        gfx.glow(x, up, 58, GOLD, 0.5);
+        this.sprite('star', x, up, 0.78, Math.sin(this.time * 1.6 + item.id) * 0.16);
+      }
+    }
+    for (const garland of level.garlands) for (const star of garland.stars) {
+      if (stars[star.id] || !this.seen(star.x, star.y, 80)) continue;
+      gfx.glow(star.x, star.y, 58, GOLD, 0.5);
+      this.sprite('star', star.x, star.y + Math.sin(this.time * 2.2 + star.x) * 5, 0.78, Math.sin(this.time * 1.6 + star.x) * 0.16);
+    }
+    for (const item of level.items) {
+      if (world.kept.items[item.name] || !this.seen(item.x, item.y, 160)) continue;
+      const y = item.y + Math.sin(this.time * 1.8) * 9;
+      gfx.glow(item.x, y, 175, WHITE, 0.6 + 0.12 * Math.sin(this.time * 3));
+      this.sprite('item-' + item.name, item.x, y, 0.92, Math.sin(this.time * 1.2) * 0.07);
+    }
+    const helper = world.helper;
+    if (helper && this.seen(helper.x, helper.y, 200)) {
+      const born = Math.min(1, (world.time - helper.born) * 2.5), y = helper.y + 104 + Math.sin(this.time * 1.7) * 3;
+      gfx.glow(helper.x, y, 190, [0.6, 0.8, 1], 0.4 * born);
+      this.sprite('bubble', helper.x, y, born, 0);
+    }
+  }
+
+  lantern(limb) {
+    const x = limb.x - 139, y = limb.y - 276, on = limb.lantern <= this.world.kept.lantern || limb.lit;
+    const turn = Math.sin(this.time * 0.9 + limb.row) * 0.025;
+    if (on) this.gfx.glow(x, y + 118, 290, WARM, 0.72 + 0.05 * Math.sin(this.time * 7.3) + 0.04 * Math.sin(this.time * 4.1));
+    this.sprite(on ? 'lantern' : 'lantern-off', x, y, 1, turn);
+  }
+
+  crown(limb) {
+    const y = limb.y - 196;
+    this.gfx.glow(limb.x, y, 400, WARM, 0.55 + 0.08 * Math.sin(this.time * 1.4));
+    this.sprite('story-globe', limb.x, y, 1, 0);
+    const top = this.world.level.tip + 235, done = this.world.kept.done;
+    if (done) this.gfx.glow(limb.x, top, 640, GOLD, 0.75 + 0.06 * Math.sin(this.time * 1.9));
+    this.sprite(done ? 'top-on' : 'top-off', limb.x, top, 1, 0);
+  }
+
+  drawBubu(time) {
+    const bubu = this.world.bubu, gfx = this.gfx, standing = bubu.on && !bubu.locked;
+    let name = 'bubu-stand', turn = 0, wide = 1 - bubu.squash * 0.35, tall = 1 + bubu.squash * 0.5;
+    this.blink -= time;
+    if (this.blink < -0.13) this.blink = 2 + Math.random() * 3;
+    this.jolly = Math.max(0, this.jolly - time);
+    if (bubu.locked) name = 'bubu-joy';
+    else if (bubu.ride) { name = 'bubu-slide'; turn = (bubu.slope || 0) * bubu.look; }
+    else if (!standing) {
+      if (bubu.gliding) name = ['bubu-glide0', 'bubu-glide1', 'bubu-glide2', 'bubu-glide1'][Math.floor(this.time * 22) % 4];
+      else name = bubu.vy < 140 ? 'bubu-up' : 'bubu-fall';
+    } else if (Math.abs(bubu.vx) > 45) {
+      this.step += Math.abs(bubu.vx) * time / 52;
+      name = RUN[Math.floor(this.step) % 6];
+    } else if (this.jolly > 0) name = 'bubu-joy';
+    else if (bubu.rest > 5) name = this.blink < 0 ? 'bubu-front-blink' : 'bubu-front';
+    else {
+      name = this.blink < 0 ? 'bubu-blink' : 'bubu-stand';
+      tall *= 1 + Math.sin(this.time * 2.6) * 0.010;
+    }
+    gfx.glow(bubu.x, bubu.y - 80, 230, WARM, 0.20);
+    if (standing && bubu.on.half) gfx.draw(this.art.shade, 0, 0, 64, 32, 3.7, 0, 0, 1.1, bubu.x - 118, bubu.y - 15, 0.7);
+    const flip = bubu.look < 0;
+    this.sprite(name, bubu.x, bubu.y + 3, wide, turn, 1, flip, tall / wide);
+    if (bubu.locked && this.world.carry) {
+      const t = this.world.carry.t;
+      gfx.glow(bubu.x, bubu.y - 215, 200, [0.7, 0.85, 1], 0.6);
+      this.sprite('flake', bubu.x, bubu.y - 215, 1.05, t * 5);
+      if (Math.random() < 0.5) this.effects.push({ x: bubu.x + (Math.random() - 0.5) * 160, y: bubu.y - 150, vx: 0, vy: 40, age: 0, long: 1, color: [0.75, 0.88, 1], size: 12, fall: 60 });
+    }
+  }
+
+  particles(time) {
+    const gfx = this.gfx, spark = this.world.spark, grown = 0.62 + 0.25 * Object.keys(this.world.kept.items).length / 3;
+    for (let k = this.effects.length - 1; k >= 0; k--) {
+      const one = this.effects[k];
+      one.age += time;
+      if (one.age < 0) continue;
+      if (one.age > one.long) { this.effects.splice(k, 1); continue; }
+      if (one.bird) {
+        one.x += (one.vx + Math.sin(one.age * 2 + one.phase) * 130) * time;
+        one.y += one.vy * time;
+        const up = Math.sin(one.age * 13 + one.phase) > 0;
+        this.sprite(up ? 'bird-up' : 'bird-down', one.x, one.y + (up ? 6 : -6), one.size, 0, Math.min(1, (one.long - one.age) * 1.5), one.vx < 0);
+        continue;
+      }
+      one.vy += one.fall * time;
+      one.x += one.vx * time;
+      one.y += one.vy * time;
+      const left = 1 - one.age / one.long;
+      gfx.glow(one.x, one.y, one.size * (0.7 + left), one.color, left);
+    }
+    if (Math.random() < time * 16 * this.effort) this.effects.push({ x: spark.x + (Math.random() - 0.5) * 16, y: spark.y, vx: (Math.random() - 0.5) * 30, vy: 20, age: 0, long: 0.9, color: GOLD, size: 9, fall: 40 });
+    const beat = 1 + Math.sin(this.time * 5) * 0.07;
+    gfx.glow(spark.x, spark.y, 200 * grown * 1.2, GOLD, 0.75);
+    this.sprite('spark', spark.x, spark.y, grown * beat, Math.sin(this.time * 1.3) * 0.2);
+    if (this.effort > 0.5) for (let k = 0; k < 16; k++) {
+      // Dust in the lamp light; it stays with the tree while the screen moves.
+      const px = (k * 397.3 + Math.sin(this.time * 0.21 + k) * 90 - this.left * 0.9) % this.width, py = (k * 233.7 + this.time * (7 + k % 5) - this.top * 0.9) % this.height;
+      gfx.glow(this.left + (px + this.width) % this.width, this.top + (py + this.height) % this.height, 6 + k % 4, WHITE, 0.35 + 0.25 * Math.sin(this.time + k * 2));
+    }
+    for (let k = this.flying.length - 1; k >= 0; k--) {
+      const star = this.flying[k];
+      star.t = Math.min(1, star.t + time / 0.75);
+      const t = star.t * star.t * (3 - 2 * star.t);
+      const x = this.left + mix(star.x * this.width, this.counter.x / this.scale, t), y = this.top + mix(star.y * this.height, this.counter.y / this.scale, t) - Math.sin(Math.PI * t) * 90;
+      gfx.glow(x, y, 60, GOLD, 0.8);
+      this.sprite('star', x, y, mix(0.95, 0.6, t), t * 6.28);
+      if (star.t >= 1) { this.flying.splice(k, 1); star.done(); }
+    }
+  }
+}
+
+/** Small pictures made here: the thread and the shadow under Bubu. */
+export function smallArt(gfx) {
+  const cord = document.createElement('canvas');
+  cord.width = cord.height = 8;
+  let pen = cord.getContext('2d');
+  pen.fillStyle = '#6a4d2a';
+  pen.fillRect(0, 1, 8, 6);
+  pen.fillStyle = '#e2c184';
+  pen.fillRect(0, 1, 8, 4);
+  const shade = document.createElement('canvas');
+  shade.width = 64;
+  shade.height = 32;
+  pen = shade.getContext('2d');
+  pen.scale(1, 0.5);
+  const dark = pen.createRadialGradient(32, 32, 0, 32, 32, 32);
+  dark.addColorStop(0, 'rgba(10,4,8,.75)');
+  dark.addColorStop(0.6, 'rgba(10,4,8,.35)');
+  dark.addColorStop(1, 'rgba(10,4,8,0)');
+  pen.fillStyle = dark;
+  pen.fillRect(0, 0, 64, 64);
+  return { cord: gfx.texture(cord), shade: gfx.texture(shade) };
+}
