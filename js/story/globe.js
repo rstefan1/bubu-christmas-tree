@@ -16,7 +16,7 @@ export function tellStory(tree, folder, sound) {
   return new Promise(resolve => {
     const view = ui.make('div.view'), slot = ui.make('div.slot'), glass = ui.make('div.glass');
     const globe = ui.make('div.globe', [view, slot, glass]);
-    const text = ui.make('p.tale', story.title), shelf = ui.make('div.shelf'), next = ui.make('button.big.next', 'Mai departe');
+    const words = ui.make('span', story.title), text = ui.make('p.tale', [words]), shelf = ui.make('div.shelf'), next = ui.make('button.big.next', 'Mai departe');
     const side = ui.make('div.side', [text, shelf, next]);
     ui.card('dim.story', [globe, side]);
     next.style.display = 'none';
@@ -60,7 +60,7 @@ export function tellStory(tree, folder, sound) {
         if (old && old !== image) setTimeout(() => { if (old.parentNode === view && old !== view.lastChild) view.removeChild(old); }, 1300);
         shown = scene.picture;
       }
-      text.textContent = scene.text;
+      ui.say(words, scene.text);
       text.classList.remove('fresh');
       void text.offsetWidth;
       text.classList.add('fresh');
@@ -75,7 +75,7 @@ export function tellStory(tree, folder, sound) {
     (async () => {
       for (const step of story.steps) {
         shelf.classList.remove('away');
-        text.textContent = step.ask;
+        ui.say(words, step.ask);
         slot.textContent = '';
         slot.appendChild(ui.picture('item-' + step.needs, 110));
         slot.classList.add('open');
