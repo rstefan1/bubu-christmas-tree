@@ -52,6 +52,13 @@ export class Far {
       gfx.glow(x, y, height * 0.10, [1, 0.8, 0.4], 0.9);
       this.sprite('spark', x, y, height / 1500, 1);
     }
+    // It snows in front of everything.
+    for (let k = 0; k < 90; k++) {
+      const near = 0.5 + (k % 6) * 0.2, size = height / 1000 * (5 + 7 * near);
+      const x = (k * 173.3 * height / 700 + (Math.sin(this.time * 0.5 + k) * 26 + this.time * 14 * near) * height / 900) % (width + 40) - 20;
+      const y = (k * 97.7 * height / 700 + this.time * height * 0.055 * near) % (height + 40) - 20;
+      gfx.glow(x, y, size, [0.92, 0.96, 1], 0.55 + 0.3 * near);
+    }
     gfx.end();
   }
 

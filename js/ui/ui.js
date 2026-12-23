@@ -16,6 +16,16 @@ export const ui = {
     return node;
   },
 
+  /** A glass globe that is a button. */
+  ball(color, text, click) {
+    return ui.make('button.ball.' + color, [ui.make('span', text)], click);
+  },
+
+  /** Globes that hang from a snowy branch. */
+  hang(balls) {
+    return ui.make('div.hung', [ui.make('div.branch'), ui.make('div.balls', balls)]);
+  },
+
   /** An ornament from the sheet, on a canvas of its own. */
   picture(name, height) {
     const place = ui.sheet.places[name], canvas = document.createElement('canvas');

@@ -226,7 +226,6 @@ function buildTree() {
   gfx.onRestore = () => scenery.drop();
 }
 
-const TREE = '<svg viewBox="0 0 24 28"><path d="M12 3l-5 7h2l-4 6h2l-4 7h18l-4-7h2l-4-6h2zM12 23v4"/></svg>';
 const LOCK = '<svg viewBox="0 0 24 28"><path d="M7 13V9a5 5 0 0 1 10 0v4M5 13h14v11H5z"/></svg>';
 
 function title() {
@@ -242,21 +241,21 @@ function title() {
   const trees = make('div.trees');
   for (let k = 1; k <= COUNT; k++) {
     const there = TREES.filter(tree => tree.id === k)[0], open = there && opened(k), done = there && save.tree(k).done;
-    const tree = make((open ? 'button' : 'div') + '.tree' + (open ? '.open' : '') + (done ? '.done' : '') + (k === plan.id ? '.here' : ''), null, open ? async () => {
+    const color = done ? '.gold' : open ? ['.red', '.green', '.blue'][k % 3] : '.ice';
+    const tree = make((open ? 'button' : 'div') + '.tree.ball' + color + (open ? '.open' : '') + (k === plan.id ? '.here' : ''), open ? String(k) : null, open ? async () => {
       if (k === plan.id) return;
       await change(k);
       title();
       ui.curtain(true);
     } : null);
-    tree.innerHTML = open ? TREE : LOCK;
-    tree.appendChild(make('b', String(k)));
+    if (!open) tree.innerHTML = LOCK;
     if (open) tree.setAttribute('aria-label', there.name);
     trees.appendChild(tree);
   }
   const total = save.stars(), name = make('p.name', plan.name);
-  if (total) name.appendChild(make('small', stars(total)));
-  const buttons = [make('button.big', started ? 'Continuă' : 'Începe', () => started || plan.id > 1 ? play(!started) : intro()), make('button.big.calm', 'Ornamente', () => album(title))];
-  ui.card('title', [heading, make('div', [name, trees, make('div.row', buttons)])]);
+  if (total) name.appendChild(make('small', ' · ' + stars(total)));
+  const buttons = [ui.ball('red', started ? 'Continuă' : 'Începe', () => started || plan.id > 1 ? play(!started) : intro()), ui.ball('green', 'Ornamente', () => album(title))];
+  ui.card('title', [heading, make('div.menu', [make('div', [name, make('div.branch'), trees]), make('div.balls', buttons)])]);
 }
 
 // ---- the keys, drawn ---------------------------------------------------------------------------
@@ -371,15 +370,28 @@ function pause() {
   input.enabled = false;
   hud(false);
   ui.caption('');
-  const music = make('button.big.calm', sound.on ? 'Oprește sunetul' : 'Pornește sunetul', () => {
+  const music = ui.ball('blue', sound.on ? 'Oprește sunetul' : 'Pornește sunetul', () => {
     sound.toggle(!sound.on);
     save.data.sound = sound.on;
     save.write();
-    music.textContent = sound.on ? 'Oprește sunetul' : 'Pornește sunetul';
+    music.firstChild.textContent = sound.on ? 'Oprește sunetul' : 'Pornește sunetul';
   });
-  ui.card('dim.pause', [make('h2', 'Pauză'), touchScreen() ? null : drawKeys(), make('button.big', 'Joacă', resume), music,
-    make('button.big.calm', 'Ornamente', () => album(() => { game.mode = 'play'; pause(); })),
-    make('button.big.calm', 'Acasă', async () => { save.write(); ui.close(); await ui.curtain(false); title(); ui.curtain(true); })]);
+  ui.card('dim.pause', [make('h2', 'Pauză'), ui.hang([ui.ball('red', 'Joacă', resume), music,
+    ui.ball('green', 'Ornamente', () => album(() => { game.mode = 'play'; pause(); })),
+    ui.ball('gold', 'Meniul principal', goHome)]), touchScreen() ? null : drawKeys()]);
+}
+
+/** Back to the title from anywhere in the tree; she goes on from her last lantern. */
+async function goHome() {
+  if (game.mode !== 'play' && game.mode !== 'pause') return;
+  game.mode = 'leaving';
+  input.enabled = false;
+  save.write();
+  ui.close();
+  ui.caption('');
+  await ui.curtain(false);
+  title();
+  ui.curtain(true);
 }
 
 function resume() {
@@ -411,6 +423,7 @@ async function enterNook() {
   resume();
 }
 $('enter').addEventListener('click', () => { ui.onButton(); enterNook(); });
+$('home').addEventListener('click', () => { ui.onButton(); goHome(); });
 $('menu').addEventListener('click', () => { ui.onButton(); pause(); });
 addEventListener('keydown', event => {
   if (event.repeat) return;
@@ -465,8 +478,8 @@ async function finish(world) {
   if (next) for (const name of ['/boughs', '/sprites', '/room.jpg']) picture(next.folder + name).catch(() => {});
   const left = world.level.stars - world.count;
   ui.card('ending', [make('h2', 'Bravo, ai ajuns în vârf!'), make('p', left ? 'Ai adunat ' + stars(world.count) + '.' : 'Ai adunat toate steluțele!'),
-    make('div.row', [next && make('button.big', 'Următorul brad', async () => { await change(next.id); play(!Object.keys(kept.stars).length); }),
-      make('button.big' + (next ? '.calm' : ''), left ? 'Mai caut în brad' : 'Mă plimb prin brad', stay), make('button.big.calm', 'Acasă', () => title())])]);
+    make('div.balls', [next && ui.ball('red', 'Următorul brad', async () => { await change(next.id); play(!Object.keys(kept.stars).length); }),
+      ui.ball(next ? 'green' : 'red', left ? 'Mai caut în brad' : 'Mă plimb prin brad', stay), ui.ball('gold', 'Meniul principal', () => title())])]);
 }
 
 /** After the end the tree stays open: she can go anywhere. */
