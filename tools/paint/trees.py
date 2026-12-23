@@ -15,6 +15,8 @@ import forest
 import gifts
 import gingerbread
 import lamps
+import linen
+import orchard
 import ornaments as o
 import pack
 import rooms
@@ -135,6 +137,21 @@ TREES = {
         'gift1': (o.gift, 230, gifts.EMERALD[:4], gifts.GILT[:4], 36), 'gift2': (o.gift, 200, gifts.ROYAL[:4], gifts.IVORY[:4], 37), 'gift3': (o.gift, 270, gifts.WINE[:4], gifts.GILT[:4], 38), 'bow': (o.bow, 150, gifts.GILT),
         'item-gold': (center, gifts.gold), 'item-incense': (center, gifts.incense), 'item-myrrh': (center, gifts.myrrh),
         **bulbs('red', 'amber', 'green', 'blue', 'warm'),
+    }),
+    'linen': ('tree-8', {'room': (linen.loft,), 'floor': (linen.rag_rug,)}, boughs(MOSS, OLIVE), {
+        'strawstar': (linen.straw_star,), 'stringball': (linen.string_globe,), 'redball': (linen.string_globe, 112, linen.RED, 812), 'linenheart': (linen.linen_heart,), 'linenbird': (linen.linen_bird,),
+        'spool': (linen.spool,), 'jarlamp': (linen.jar_lamp,), 'mouse': (linen.mouse,),
+        'basket': (linen.basket,), 'pull': (linen.pull,), 'pulley': (linen.pulley,), 'weight': (linen.weight,), 'deck': (linen.deck,),
+        'gift1': (linen.yarn,), 'gift2': (o.gift, 200, linen.LINEN[:4], linen.RED[:4], 39), 'gift3': (linen.folded,), 'bow': (o.bow, 150, linen.LINEN),
+        'item-wing': (center, o.wing, 190), 'item-moon': (center, linen.night_moon), 'item-palm': (center, linen.palm_tree),
+        **bulbs('amber', 'warm', 'red'),
+    }),
+    'orchard': ('tree-9', {'room': (orchard.grove,), 'floor': (orchard.meadow,)}, boughs(PINE, MOSS), {
+        'apple': (orchard.fruit,), 'goldapple': (orchard.fruit, 220, orchard.GILT, '#e8683c', False, 1002), 'pear': (orchard.fruit, 200, orchard.GREEN, '#e8883c', True, 1003), 'walnut': (orchard.walnut,),
+        'orange': (orchard.orange,), 'cinnamon': (orchard.cinnamon,), 'hopper': (orchard.hopper,), 'hoop': (orchard.hoop,), 'hedgehog': (orchard.hedgehog,),
+        'gift1': (orchard.crate,), 'gift2': (orchard.barrel,), 'gift3': (orchard.crate, 280, 1072), 'bow': (o.bow, 150, orchard.RED),
+        'item-sandals': (center, orchard.sandals), 'item-home': (center, o.clay_house, 185), 'item-sprout': (center, orchard.sprout),
+        **bulbs('red', 'amber', 'green', 'warm'),
     }),
 }
 
