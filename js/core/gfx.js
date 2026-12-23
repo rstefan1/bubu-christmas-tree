@@ -93,6 +93,8 @@ class GlGfx {
 
   send(texture, source) {
     const gl = this.gl;
+    // What waits to be drawn goes first: it needs the texture that is bound now.
+    if (this.current) this.flush();
     texture.id = gl.createTexture();
     if (!source) return;
     gl.bindTexture(gl.TEXTURE_2D, texture.id);
