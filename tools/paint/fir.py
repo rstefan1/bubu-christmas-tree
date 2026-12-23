@@ -122,7 +122,7 @@ def limb(length=760, palette=GREEN, seed=41, light=.75):
     """A thick branch to walk on. Returns the picture and the middle of its upper side."""
     rng = np.random.default_rng(seed)
     tone = colors(palette)
-    thick, pad = 40, 70
+    thick, pad = 40, 220
     sheet = Sheet(length + pad * 2, 330)
     top = 96
     span = np.linspace(0, 1, 60)
