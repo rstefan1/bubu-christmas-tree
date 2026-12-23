@@ -149,3 +149,78 @@ def cottage(width=1920, height=1080, seed=1):
     glow(picture, width * .882, height * .95, width * .20, hexa('#ff8a30'), .55)
     glow(picture, width * .185, height * .58, width * .24, hexa('#7f86c4'), .30)
     return picture
+
+
+def chest(sheet, x, y, w, h, seed=110):
+    """A painted dowry chest."""
+    tones = ('#2a1310', '#56261d', '#83402c', '#a9603f')
+    plank(sheet, box(x, y + h * .16, x + w, y + h), .52, seed, tones)
+    plank(sheet, box(x - w * .03, y, x + w * 1.03, y + h * .18), .66, seed + 1, tones)
+    for k in range(3):
+        cx, cy, r = x + w * (.18 + .32 * k), y + h * .58, h * .24
+        for turn in range(8):
+            a = turn * np.pi / 4
+            tip = np.array([cx + np.cos(a) * r, cy + np.sin(a) * r])
+            side = np.array([-np.sin(a), np.cos(a)]) * r * .20
+            half = np.array([cx + np.cos(a) * r * .5, cy + np.sin(a) * r * .5])
+            sheet.poly([(cx, cy), half + side, tip, half - side], hexa('#d8b270' if turn % 2 else '#c9543f'))
+        sheet.poly(oval(cx, cy, r * .16, r * .16, 16), hexa('#f0dcae'))
+
+
+def tall_room(width=1300, height=1500, seed=1):
+    """The whole room, from the floor to the beams: Bubu passes it all while she climbs."""
+    sheet = Sheet(width, height, 1)
+    x, y = sheet.grid()
+    wall = .48 + noise(height, width, 220, seed, 1.4, 5) * .05 - .24 * smooth(.42, .05, y / height) + .10 * smooth(.45, 0, np.hypot(x / width - .82, y / height - .74))
+    shaded(sheet, np.ones_like(x), wall, ('#2f211d', '#54402f', '#7c6048', '#a5835f', '#c9a77c'), seed, .05, .02)
+    window(sheet, width * .10, height * .27, width * .23, height * .29)
+    window(sheet, width * .655, height * .22, width * .20, height * .25, 9)
+    stove(sheet, width * .72, height * .56, width * .22, height * .40)
+    plates(sheet, width * .385, height * .47, width * .22)
+    chest(sheet, width * .12, height * .74, width * .30, height * .15)
+    ceiling = height * .13
+    plank(sheet, box(0, 0, width, ceiling), .20, seed + 70)
+    for k in range(1, 4):
+        sheet.line([(0, ceiling * k / 4), (width, ceiling * k / 4)], hexa(WOOD[0]), 3)
+    for k, (top, low) in enumerate(((.10, .02), (.36, .31), (.63, .68), (.89, .97))):
+        half = width * .024
+        plank(sheet, np.array([(width * top - half * .7, 0), (width * top + half * .7, 0), (width * low + half, ceiling * 1.12), (width * low - half, ceiling * 1.12)]), .46 - .05 * k, seed + 80 + k, along=False)
+    plank(sheet, box(0, ceiling, width, ceiling + height * .030), .40, seed + 90)
+    for k in range(5):
+        plank(sheet, box(0, height * (.90 + .02 * k), width, height * (.92 + .02 * k)), .30 + .03 * k, seed + 100 + k)
+    picture = cv2.GaussianBlur(sheet.picture()[..., :3], (0, 0), 1.7)
+    glow(picture, width * .83, height * .90, width * .30, hexa('#ff8a30'), .6)
+    glow(picture, width * .215, height * .42, width * .30, hexa('#7f86c4'), .28)
+    glow(picture, width * .755, height * .34, width * .26, hexa('#7f86c4'), .24)
+    wire = curve([(-20, height * .20), (width * .2, height * .235), (width * .42, height * .185), (width * .65, height * .23), (width * .86, height * .185), (width + 20, height * .22)], 120)
+    for k in range(4, 118, 5):
+        glow(picture, *wire[k], width * .032, hexa('#ffb866'), .85)
+        glow(picture, *wire[k], width * .008, hexa('#fff4d8'), 1.2)
+    return picture * np.array([.90, .85, .88], np.float32)
+
+
+def floor(width=1024, height=300, seed=130):
+    """Boards and a woven rug; the picture repeats sideways."""
+    sheet = Sheet(width, height, 1)
+    x, y = sheet.grid()
+    tones = ('#1d120d', '#3d281c', '#5e4130', '#83603f')
+    veins = noise(height, width // 2, 8, seed, 12, 3)
+    veins = np.hstack([veins, veins[:, ::-1]])
+    shaded(sheet, np.ones_like(x), .52 + veins * .10 - .35 * y / height, tones, seed, 0, .02)
+    for k, py in enumerate((0, 92, 190)):
+        sheet.line([(0, py), (width, py)], hexa('#170d09'), 3)
+    top, low = 16, 176
+    rows = (('#7c2a2c', 0, .16), ('#d9c49a', .16, .20), ('#2d4a4a', .20, .34), ('#d9c49a', .34, .37), ('#7c2a2c', .37, .63), ('#d9c49a', .63, .66), ('#2d4a4a', .66, .80), ('#d9c49a', .80, .84), ('#7c2a2c', .84, 1))
+    weave = .90 + .10 * np.sin(x * 2 * np.pi / 4) * np.sin(y * 1.9)
+    for color, a, b in rows:
+        band = smooth(top + (low - top) * a - .5, top + (low - top) * a + .5, y) * smooth(top + (low - top) * b + .5, top + (low - top) * b - .5, y)
+        sheet.lay(hexa(color) * (weave * (1.02 - .3 * y / height))[..., None], band)
+    step = 64
+    for k in range(width // step):
+        cx, cy = (k + .5) * step, top + (low - top) * .5
+        for size, color in ((22, '#d9c49a'), (15, '#2d4a4a'), (8, '#d9a748')):
+            sheet.poly([(cx, cy - size * .86), (cx + size, cy), (cx, cy + size * .86), (cx - size, cy)], hexa(color))
+        for row in (.27, .73):
+            py = top + (low - top) * row
+            sheet.poly([(cx - 12, py + 7), (cx, py - 7), (cx + 12, py + 7)], hexa('#d9a748'))
+    return sheet.picture()[..., :3]
