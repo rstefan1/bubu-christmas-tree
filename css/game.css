@@ -32,6 +32,21 @@ svg { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; 
 #jump { right: calc(16px + env(safe-area-inset-right)); width: 108px; height: 108px; padding: 22px; border-radius: 50%; background: rgba(127, 31, 43, .62); border: 3px solid rgba(240, 194, 90, .75); }
 #jump svg { pointer-events: none; }
 
+/* The keys, drawn: at the beginning until both were tried, and on the pause card. */
+#keys { position: absolute; left: 0; right: 0; top: calc(17% + 4.6em); pointer-events: none; animation: fade .4s; }
+.keys { display: flex; justify-content: center; }
+.key-group { margin: 0 .5em; padding: .6em .9em .5em; border-radius: 1.1em; background: rgba(30, 19, 24, .84); border: 3px solid #d6a654; text-align: center; font-size: 1.2em; font-weight: 800; line-height: 1; transition: background .3s, border-color .3s; }
+.key-group div { display: flex; justify-content: center; margin-bottom: .45em; }
+.key { display: flex; align-items: center; justify-content: center; width: 2.3em; height: 2.2em; margin: 0 .16em; border-radius: .45em; color: #3a2116; background: linear-gradient(#fffaf0, #ecdcba); box-shadow: 0 .24em 0 #a98a5c, 0 .4em .6em rgba(0, 0, 0, .5); }
+.key.long { width: 7.6em; }
+.key svg { width: 1.3em; height: 1.3em; stroke-width: 3.4; }
+.key.down { transform: translateY(.2em); background: linear-gradient(#ffe597, #f0c25a); box-shadow: 0 .05em 0 #a98a5c; }
+.key-group.done { background: rgba(38, 84, 54, .92); border-color: #9be0a5; }
+.touch em { display: none; position: absolute; left: 0; right: 0; bottom: 100%; margin-bottom: .3em; text-align: center; font-style: normal; font-size: 1.3em; font-weight: 800; line-height: 1; text-shadow: 0 2px 5px #000, 0 0 9px #000; }
+.touch.learn em { display: block; }
+.touch.learn { animation: learn 1.1s infinite; }
+@keyframes learn { 50% { transform: scale(1.08); } }
+
 #caption { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); margin: 0; max-width: min(92vw, 24em); width: -webkit-max-content; width: max-content; padding: .45em 1.1em .5em; text-align: center; font-size: 1.45em; font-weight: 700; line-height: 1.15; border-radius: 1em; background: rgba(30, 19, 24, .84); border: 3px solid #d6a654; pointer-events: none; animation: rise .35s; }
 @keyframes rise { from { opacity: 0; transform: translate(-50%, 14px); } }
 
@@ -55,6 +70,10 @@ svg { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; 
 .title .row { margin-bottom: 1em; }
 .trees { display: flex; flex-wrap: wrap; justify-content: center; max-width: 34em; }
 .tree { position: relative; width: 2.9em; height: 3.3em; margin: .25em; border-radius: .7em; background: rgba(30, 19, 24, .8); border: 3px solid #6f5a45; color: #8b7a68; padding: .3em; }
+.tree.done { background: linear-gradient(#6b4a1c, #3a2419); color: #ffe08a; }
+.tree.here { box-shadow: 0 0 0 3px #fff2d4; }
+.name { margin: 0 0 .5em; font-size: 1.35em; font-weight: 800; line-height: 1.1; text-shadow: 0 2px 6px rgba(0, 0, 0, .8); }
+.name small { display: block; font-size: .72em; font-weight: 700; color: #ffdf94; }
 .tree svg { stroke-width: 1.6; }
 .tree.open { border-color: var(--gold); color: #8fd0a0; }
 .tree b { position: absolute; right: -.4em; bottom: -.4em; min-width: 1.5em; font-size: .72em; line-height: 1.5; border-radius: 1em; background: #4b3a30; color: var(--cream); }
@@ -127,6 +146,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; 
   .pause { flex-direction: row; flex-wrap: wrap; align-content: center; }
   .pause h2 { width: 100%; }
   .pause > * + * { margin: .5em; }
+  .pause .keys { display: none; }
 }
 
 /* Tablets: buttons for hands that hold a big screen. */

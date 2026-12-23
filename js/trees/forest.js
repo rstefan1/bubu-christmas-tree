@@ -1,0 +1,25 @@
+// The second tree: the snowy forest. The wind lifts Bubu and carries her over the wide gaps; everything sways.
+export default {
+  id: 2,
+  name: 'Pădurea ninsă',
+  folder: 'tree-2',
+  seed: 31,
+  rows: 16, first: 440, step: 640,
+  base: 4300, top: 430, slope: 1.22,
+  across: 2400,
+  side: -1,
+  kinds: ['frost', 'pinecone', 'mitten', 'robin', 'icicle', 'frost', 'mitten', 'pinecone'],
+  gifts: [[2300, 'gift1', 150, 100], [3300, 'gift2', 132, 80], [900, 'gift3', 160, 112], [-700, 'gift2', 132, 80], [-2100, 'gift1', 150, 100], [-3200, 'gift3', 160, 112]],
+  lift: 'draft', stairs: ['robin', 'icicle'],
+  cross: { kind: 'wind', rows: [2, 6, 10] },
+  bulbs: ['warm', 'blue'],
+  sway: 5.5,                // seconds between two gusts that move the ornaments
+  snow: true,
+  items: [['order', 1], ['travel', 4], ['city', 6]],
+  surprises: [['squirrel', 3, 1], ['aurora', 8, -1]],
+  album: ['frost', 'pinecone', 'robin', 'icicle', 'mitten'],
+  found: { squirrel: ['squirrel', 'Surpriză: veverița'], aurora: ['gust', 'Surpriză: luminile'] },
+  song: 'forest',
+  intro: ['Drumul trece printr-o pădure ninsă.', 'Aici vântul te ajută să zbori!'],
+  hints: { draft: 'Vântul te ridică!', wind: 'Lasă-te dusă de vânt!' },
+};

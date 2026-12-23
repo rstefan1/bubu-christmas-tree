@@ -19,6 +19,7 @@ export class Bubu {
     this.vx = this.vy = 0;
     this.on = null;             // the surface under her feet
     this.ride = null;           // {garland, s, speed}
+    this.wind = null;           // the wind she is in
     this.look = 1;
     this.air = 0;               // seconds since she left the ground
     this.wish = 9;              // seconds since a jump was asked for
@@ -50,8 +51,13 @@ export class Bubu {
     if (this.ride) return this.slide(t);
     if (ask.way) this.look = ask.way;
 
-    const goal = ask.way * RUN;
-    const pull = (this.on ? (ask.way ? 4200 : 5200) : ask.way ? 2900 : 1300) * t;
+    const wind = this.on ? null : this.world.windAt(this.x, this.y);
+    if (wind !== this.wind) {
+      this.wind = wind;
+      if (wind) { this.jumped = false; this.world.happen('ride', this, wind); }
+    }
+    const goal = wind && wind.vx ? wind.vx : ask.way * RUN;
+    const pull = (this.on ? (ask.way ? 4200 : 5200) : ask.way || wind ? 2900 : 1300) * t;
     this.vx += clamp(goal - this.vx, -pull, pull);
     this.x += this.vx * t;
     const edge = this.world.level.plan.base + 260;
@@ -68,9 +74,19 @@ export class Bubu {
       } else this.y = this.world.surfaceY(this.on, this.x);
     } else this.air += t;
 
-    if (this.wish < EARLY && (this.on || (this.air < LATE && !this.jumped))) this.jump(JUMP);
+    if (this.wish < EARLY && (this.on || (this.air < LATE && !this.jumped))) { if (this.on && this.on.seesaw) this.throwUp(this.on); else this.jump(JUMP); }
     if (this.on) return;
 
+    if (wind) {
+      // The wind carries her: straight up, or along its line.
+      const want = wind.vy || clamp((wind.line - this.y) * 3.2, -420, 420);
+      this.vy += (want - this.vy) * (1 - Math.exp(-t * 7));
+      this.y += this.vy * t;
+      this.fallFrom = this.y;
+      this.gliding = true;
+      if (wind.vx) this.look = wind.way;
+      return;
+    }
     if (this.jumped && !ask.jump && this.vy < -520) this.vy = -520;
     this.vy += GRAVITY * t;
     const wasGliding = this.gliding;
@@ -95,13 +111,29 @@ export class Bubu {
     if (!quiet) this.world.happen('jump', this);
   }
 
+  /** High up, from something that bounces. */
+  throwUp(thing) {
+    this.jump(BOUNCE, true);
+    this.jumped = false;       // a short press does not cut the flight
+    this.world.happen('bounce', this, thing);
+  }
+
+  /** What she stood on is gone. */
+  drop() {
+    this.on = null;
+    this.vy = 0;
+    this.air = 0;
+    this.jumped = false;
+    this.fallFrom = this.y;
+  }
+
   land(before, ask) {
     const surfaces = this.world.near(this.x, this.y);
     let best = null, height = Infinity;
     for (const surface of surfaces) {
       if (Math.abs(this.x - this.world.surfaceX(surface)) > surface.half + EDGE) continue;
       const y = this.world.surfaceY(surface, this.x);
-      if (before <= y + 3 && this.y >= y && y < height) { best = surface; height = y; }
+      if (before <= y + (surface.moves ? 14 : 3) && this.y >= y && y < height) { best = surface; height = y; }
     }
     if (best) {
       const speed = this.vy;
@@ -113,11 +145,7 @@ export class Bubu {
       this.squash = -clamp(speed / 1600, 0.12, 0.5);
       this.squashSpeed = 0;
       this.world.happen('land', this, best);
-      if (best.bounce) {
-        this.jump(BOUNCE, true);
-        this.jumped = false;       // a short press does not cut the flight
-        this.world.happen('bounce', this, best);
-      }
+      if (best.bounce) this.throwUp(best);
       return;
     }
     if (ask.down) return;

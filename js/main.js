@@ -1,34 +1,35 @@
 // Starts the game and leads from one part to the next: title, tree, story, end.
 //
 // For testing (nothing is saved): ?test all lamps and buttons at hand, ?lantern=5 starts at a lantern,
-// ?top starts under the story globe, ?perf shows the speed, ?plain draws without WebGL, ?webgl always with it.
+// ?top starts under the story globe, ?tree=3 opens a tree, ?perf shows the speed, ?plain draws without WebGL, ?webgl always with it.
 import { Audio } from './audio/audio.js';
-import { houseSong, storySong } from './audio/songs.js';
+import { SONGS } from './audio/songs.js';
 import { part, picture } from './core/assets.js';
 import { createGfx } from './core/gfx.js';
 import { Input } from './core/input.js';
 import { save } from './core/save.js';
 import { tellStory } from './story/globe.js';
+import { STORIES } from './story/texts.js';
 import { Far } from './tree/far.js';
 import { KINDS } from './tree/kinds.js';
 import { Scenery } from './tree/scenery.js';
 import { smallArt, View } from './tree/view.js';
 import { World } from './tree/world.js';
-import cottage from './trees/cottage.js';
+import { COUNT, TREES } from './trees/index.js';
 import { ui, wait } from './ui/ui.js';
 import { visitNook } from './ui/nook.js';
 
 const { $, make } = ui;
 const query = new URLSearchParams(location.search);
-const testing = ['test', 'lantern', 'top', 'fresh'].some(word => query.has(word));
+const testing = ['test', 'lantern', 'top', 'fresh', 'tree'].some(word => query.has(word));
 if (testing) save.forget();
 
-const plan = cottage, canvas = $('game'), sound = new Audio();
-const kept = save.tree(plan.id);
+const canvas = $('game'), sound = new Audio();
+let plan = null, kept = null;         // the tree she is in, and what was done in it
 const gfx = createGfx(canvas, query.has('plain'));
 const input = new Input($('pad'), $('jump'));
 const game = { mode: 'loading', world: null, view: null, far: null, slow: 0, quality: 1 };
-let art = null, sheets = null, last = 0;
+let art = null, sheets = null, bubu = null, last = 0;
 
 sound.on = save.data.sound !== false;
 sound.nook = name => {
@@ -43,25 +44,56 @@ ui.onButton = () => { sound.wake(); sound.effect('button'); };
 
 // ---- loading ----------------------------------------------------------------------------------
 
-async function load() {
+const opened = id => testing || id === 1 || save.tree(id - 1).done;
+
+/** Loads the pictures of a tree and grows it. Only one tree is kept in memory. */
+async function openTree(id) {
+  const next = TREES.filter(tree => tree.id === id)[0];
   let done = 0;
   const jobs = [
-    picture(plan.folder + '/boughs'), picture(plan.folder + '/sprites'), picture('bubu/bubu'),
-    picture(plan.folder + '/room.jpg'), picture(plan.folder + '/floor.jpg'),
-    import('../assets/' + plan.folder + '/boughs.js'), import('../assets/' + plan.folder + '/sprites.js'), import('../assets/bubu/bubu.js'),
-  ];
+    picture(next.folder + '/boughs'), picture(next.folder + '/sprites'), bubu ? bubu.image : picture('bubu/bubu'),
+    picture(next.folder + '/room.jpg'), picture(next.folder + '/floor.jpg'),
+    import('../assets/' + next.folder + '/boughs.js'), import('../assets/' + next.folder + '/sprites.js'), import('../assets/bubu/bubu.js'),
+  ].map(job => Promise.resolve(job));
   const bar = document.querySelector('#bar span');
   jobs.forEach(job => job.then(() => { bar.style.width = 100 * ++done / (jobs.length + 1) + '%'; }));
-  const [boughs, sprites, bubu, room, floor, boughPlaces, spritePlaces, bubuPlaces] = await Promise.all(jobs);
-  sheets = { boughs, boughPlaces: boughPlaces.default, sprites, spritePlaces: spritePlaces.default, floor, bubu, bubuPlaces: bubuPlaces.default };
+  bar.style.width = '4%';
+  const [boughs, sprites, bubuImage, room, floor, boughPlaces, spritePlaces, bubuPlaces] = await Promise.all(jobs);
+  sheets = { boughs, boughPlaces: boughPlaces.default, sprites, spritePlaces: spritePlaces.default, floor, bubu: bubuImage, bubuPlaces: bubuPlaces.default };
   ui.sheet = { image: sprites, places: sheets.spritePlaces };
-  ui.fillPictures();
+  if (!bubu) ui.fillPictures();
   if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load('700 20px "Baloo 2"', 'aă'), wait(1.5)]);
   await wait(0.03);
-  art = Object.assign({
-    room: gfx.texture(room), sprites: gfx.texture(sprites), bubu: gfx.texture(bubu),
-    spritePlaces: sheets.spritePlaces, bubuPlaces: sheets.bubuPlaces,
-  }, smallArt(gfx));
+  if (!bubu) bubu = Object.assign({ image: bubuImage, bubu: gfx.texture(bubuImage), bubuPlaces: sheets.bubuPlaces }, smallArt(gfx));
+  if (game.far) {
+    game.far.free();
+    game.scenery.drop();
+    gfx.free(art.room);
+    gfx.free(art.sprites);
+  }
+  art = { room: gfx.texture(room), sprites: gfx.texture(sprites), spritePlaces: sheets.spritePlaces, bubu: bubu.bubu, bubuPlaces: bubu.bubuPlaces, cord: bubu.cord, shade: bubu.shade };
+  plan = next;
+  kept = save.tree(id);
+  if (query.has('lantern')) kept.lantern = +query.get('lantern');
+  if (query.has('top')) kept.lantern = 6;
+  save.data.tree = id;
+  game.told = {};
+  buildTree();
+  game.view.effort = game.quality < 0.6 ? 0 : game.quality < 1 ? 0.6 : 1;
+  game.view.grown = TREES.filter(tree => save.tree(tree.id).done).length;
+  resize();
+}
+
+/** Goes to the title with another tree behind it. */
+async function change(id) {
+  await ui.curtain(false);
+  game.mode = 'loading';
+  try {
+    await openTree(id);
+  } catch (error) {
+    console.error(error);
+    ui.caption('Bradul nu s-a încărcat. Mai încearcă!', 4);
+  }
 }
 
 // ---- the screen -------------------------------------------------------------------------------
@@ -85,9 +117,10 @@ function placeCounter() {
   if (box.width) game.view.counter = { x: (box.left + 28) * game.ratio, y: (box.top + box.height / 2) * game.ratio };
 }
 
+const touchScreen = () => game.touch || !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+
 function touchButtons(shown) {
-  const touch = game.touch || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
-  $('pad').hidden = $('jump').hidden = !(shown && touch);
+  $('pad').hidden = $('jump').hidden = !(shown && touchScreen());
 }
 addEventListener('touchstart', () => { if (!game.touch) { game.touch = true; touchButtons(game.mode === 'play'); } }, { passive: true });
 
@@ -109,7 +142,19 @@ document.addEventListener('gesturestart', event => event.preventDefault());
 const surprises = {
   birds: thing => { game.view.birds(thing.x, thing.y - 60); sound.effect('birds'); sound.effect('item'); save.data.album.birds = 1; ui.caption('O surpriză: păsări de hârtie!', 3); },
   room: () => { ui.caption('O căsuță în care poți intra!', 3); sound.effect('item'); save.data.album.room = 1; },
+  squirrel: thing => { game.view.squirrel(thing.x, thing.y); surprise('squirrel', 'O surpriză: o veveriță!'); },
+  aurora: () => { game.view.aurora = 16; surprise('aurora', 'O surpriză: lumini pe cer!'); },
+  sweets: thing => { game.view.sweets(thing.x, thing.y); surprise('sweets', 'O surpriză: plouă cu bomboane!'); },
+  dance: thing => { game.view.dance(thing.x, thing.y); surprise('dance', 'O surpriză: omuleții dansează!'); },
+  plane: thing => { game.view.plane(thing.x, thing.y); surprise('plane', 'O surpriză: un avion de lemn!'); },
+  musicbox: thing => { game.view.burst(thing.x, thing.y, 40, [1, 0.8, 0.5], 420, 18); surprise('musicbox', 'O surpriză: cutia cântă!', 'tune'); },
 };
+
+function surprise(name, text, effect) {
+  ui.caption(text, 3.2);
+  sound.effect(effect || 'item');
+  save.data.album[name] = 1;
+}
 
 // Jumps, landings and stars are silent on purpose: heard hundreds of times they would tire.
 function listen(what, thing, world) {
@@ -125,11 +170,15 @@ function listen(what, thing, world) {
       void counter.offsetWidth;
       counter.classList.add('hop');
     });
+    if (plan.snow) view.burst(thing.x, thing.y + 40, 14, [0.85, 0.93, 1], 230, 16);
     game.dirty = true;
   } else if (what === 'land') hint(world, thing);
+  else if (what === 'crumble') view.crumble(thing);
+  else if (what === 'gust') view.gust(thing);
+  else if (what === 'train') sound.effect('train');
   else if (what === 'helper') sound.effect(what);
   else if (what === 'bounce') { view.burst(bubu.x, bubu.y, 14, [0.5, 0.75, 1], 300, 14); }
-  else if (what === 'ride') sound.effect('ride');
+  else if (what === 'ride') { if (!thing.draft) sound.effect('ride'); }
   else if (what === 'lantern') {
     sound.effect('lantern');
     view.burst(thing.x - 139, thing.y - 160, 24, [1, 0.75, 0.4], 320, 17);
@@ -149,11 +198,21 @@ function listen(what, thing, world) {
 
 /** Short advice, only in the first climb and only where it is needed. */
 function hint(world, thing) {
-  if (kept.done || game.hints > 5) return;
+  if (kept.done) return;
+  const next = world.target().surface, hints = plan.hints || {};
+  const advise = name => { if (hints[name] && !game.told[name]) { game.told[name] = 1; ui.caption(hints[name], 4.5); } };
+  if (thing.type && /^gift/.test(thing.type)) advise('gift');
+  if (thing.crumble) advise('crumble');
+  if (thing.leave && plan.lift === 'draft') advise('draft');
+  if (next.type === 'cabin') advise('cabin');
+  if (next.ride && next.ride.kind === 'wind') advise('wind');
+  if (next.train) advise('train');
+  if (next.wheel) advise('wheel');
+  if (next.seesaw) advise('seesaw');
+  if (plan.id > 1 || game.hints > 5) return;
   const tell = (order, text) => { if (game.hints === order) { game.hints++; ui.caption(text, 4.5); } };
-  if (thing.type && /^gift/.test(thing.type)) tell(1, 'Sari pe globuri și adună steluțe!');
-  if (thing.type && KINDS[thing.type] && world.count > 5) tell(2, $('jump').hidden ? 'Ține apăsat Space ca să planezi.' : 'Ține apăsat butonul ca să planezi.');
-  if (thing.limb && thing.lantern !== undefined) tell(3, 'Dacă aluneci, te întorci la felinar.');
+  if (thing.type && KINDS[thing.type] && world.count > 5) tell(1, $('jump').hidden ? 'Ține apăsat Space ca să planezi.' : 'Ține apăsat butonul ca să planezi.');
+  if (thing.limb && thing.lantern !== undefined) tell(2, 'Dacă aluneci, te întorci la felinar.');
 }
 
 // ---- the parts of the game --------------------------------------------------------------------
@@ -181,21 +240,76 @@ function title() {
   const heading = make('h1', 'Bubu');
   heading.appendChild(make('small', 'și steaua din vârful bradului'));
   const trees = make('div.trees');
-  for (let k = 1; k <= 10; k++) {
-    const tree = make('div.tree' + (k === 1 ? '.open' : ''));
-    tree.innerHTML = k === 1 ? TREE : LOCK;
+  for (let k = 1; k <= COUNT; k++) {
+    const there = TREES.filter(tree => tree.id === k)[0], open = there && opened(k), done = there && save.tree(k).done;
+    const tree = make((open ? 'button' : 'div') + '.tree' + (open ? '.open' : '') + (done ? '.done' : '') + (k === plan.id ? '.here' : ''), null, open ? async () => {
+      if (k === plan.id) return;
+      await change(k);
+      title();
+      ui.curtain(true);
+    } : null);
+    tree.innerHTML = open ? TREE : LOCK;
     tree.appendChild(make('b', String(k)));
+    if (open) tree.setAttribute('aria-label', there.name);
     trees.appendChild(tree);
   }
-  const buttons = [make('button.big', started ? 'Continuă' : 'Începe', () => started ? play() : intro()), make('button.big.calm', 'Ornamente', () => album(title))];
-  ui.card('title', [heading, make('div', [trees, make('div.row', buttons)])]);
+  const total = save.stars(), name = make('p.name', plan.name);
+  if (total) name.appendChild(make('small', stars(total)));
+  const buttons = [make('button.big', started ? 'Continuă' : 'Începe', () => started || plan.id > 1 ? play(!started) : intro()), make('button.big.calm', 'Ornamente', () => album(title))];
+  ui.card('title', [heading, make('div', [name, trees, make('div.row', buttons)])]);
+}
+
+// ---- the keys, drawn ---------------------------------------------------------------------------
+
+const ARROWS = ['M15 5l-7 7 7 7', 'M9 5l7 7-7 7'];
+
+/** Pictures of the keys, with what they do. */
+function drawKeys() {
+  const group = (name, keys, label) => make('div.key-group.' + name, [make('div', keys), make('span', label)]);
+  const arrows = ARROWS.map((path, k) => {
+    const key = make('span.key.' + (k ? 'right' : 'left'));
+    key.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + path + '"/></svg>';
+    return key;
+  });
+  return make('div.keys', [group('walk', arrows, 'Mergi'), group('leap', [make('span.key.long.space', 'Space')], 'Sari')]);
+}
+
+/** At the first steps the keys stay on the screen until she has walked and jumped. */
+function teach() {
+  if (game.lesson) return;
+  game.lesson = { walk: 0, leap: 0, over: 0 };
+  $('keys').textContent = '';
+  $('keys').appendChild(drawKeys());
+  showLesson(true);
+}
+
+function showLesson(shown) {
+  const lesson = game.lesson, on = shown && lesson && lesson.over < 1, touch = !$('pad').hidden;
+  $('keys').hidden = !on || touch;
+  $('pad').classList.toggle('learn', !!(on && touch && lesson.walk < 0.35));
+  $('jump').classList.toggle('learn', !!(on && touch && !lesson.leap));
+}
+
+function learn(ask, time) {
+  const lesson = game.lesson;
+  if (!lesson || lesson.over >= 1) return;
+  if (ask.way) lesson.walk += time;
+  if (ask.jump) lesson.leap = 1;
+  const light = (name, on, what) => { const node = $('keys').querySelector(name); if (node) node.classList.toggle(what, on); };
+  light('.left', ask.way < 0, 'down');
+  light('.right', ask.way > 0, 'down');
+  light('.space', ask.jump, 'down');
+  light('.walk', lesson.walk >= 0.35, 'done');
+  light('.leap', !!lesson.leap, 'done');
+  if (lesson.walk >= 0.35 && lesson.leap) lesson.over += time;
+  showLesson(true);
 }
 
 async function intro() {
   game.mode = 'intro';
   game.far.aside = 0.5;
   ui.close();
-  sound.play(houseSong);
+  sound.play(SONGS.house);
   ui.caption('E Ajunul Crăciunului.');
   game.far.star = 1;
   game.far.goal = 1;
@@ -215,13 +329,15 @@ async function intro() {
 function hud(shown) {
   $('hud').hidden = !shown;
   touchButtons(shown);
+  showLesson(shown);
   if (!shown) $('enter').hidden = true;
 }
 
-async function play() {
+/** `first`: she sees this tree for the first time. */
+async function play(first) {
   ui.close();
   await ui.curtain(false);
-  sound.play(houseSong);
+  sound.play(SONGS[plan.song]);
   if (game.quality && !game.view.width) resize();
   game.world.home();
   game.view.resize(canvas.width, canvas.height);
@@ -235,7 +351,15 @@ async function play() {
   game.skip = 40;
   await wait(0.1);
   ui.curtain(true);
-  if (!kept.done && game.hints === 0) {
+  teach();
+  if (first === true && plan.intro) {
+    const here = plan;
+    for (const line of plan.intro) {
+      if (plan === here && game.mode === 'play') ui.caption(line, 3.4);
+      await wait(3.6);
+    }
+  }
+  if (plan.id === 1 && !kept.done && game.hints === 0) {
     game.hints = 1;
     ui.caption($('pad').hidden ? 'Mergi cu săgețile. Sari cu Space.' : 'Mergi cu săgețile. Sari cu butonul roșu.', 5);
   }
@@ -253,7 +377,7 @@ function pause() {
     save.write();
     music.textContent = sound.on ? 'Oprește sunetul' : 'Pornește sunetul';
   });
-  ui.card('dim.pause', [make('h2', 'Pauză'), make('button.big', 'Joacă', resume), music,
+  ui.card('dim.pause', [make('h2', 'Pauză'), touchScreen() ? null : drawKeys(), make('button.big', 'Joacă', resume), music,
     make('button.big.calm', 'Ornamente', () => album(() => { game.mode = 'play'; pause(); })),
     make('button.big.calm', 'Acasă', async () => { save.write(); ui.close(); await ui.curtain(false); title(); ui.curtain(true); })]);
 }
@@ -273,9 +397,8 @@ function album(back) {
     const box = make('div' + (found ? '' : '.hidden'), [ui.picture(name), make('span', found ? label : '?')]);
     list.appendChild(box);
   };
-  for (const name of Object.keys(KINDS)) if (name !== 'house') add(name, KINDS[name].name, save.data.album[name]);
-  add('house', 'Surpriză: căsuța', save.data.album.room);
-  add('bird-up', 'Surpriză: păsările', save.data.album.birds);
+  for (const name of plan.album) add(name, KINDS[name].name, save.data.album[name]);
+  for (const name of Object.keys(plan.found)) add(plan.found[name][0], plan.found[name][1], save.data.album[name]);
   ui.card('dim', [make('h2', 'Ornamentele găsite'), list, make('button.big', 'Înapoi', () => back())]);
 }
 
@@ -308,7 +431,7 @@ async function reachTop(world) {
   await wait(2.8);
   game.mode = 'story';
   hud(false);
-  sound.play(storySong);
+  sound.play(SONGS[STORIES[plan.id].song || 'story']);
   await tellStory(plan.id, plan.folder, sound);
   kept.done = true;
   save.write();
@@ -328,15 +451,22 @@ async function finish(world) {
   game.far.goal = 0;
   game.far.aside = game.far.middle = innerWidth > innerHeight ? 0.72 : 0.5;
   ui.curtain(true);
-  sound.play(houseSong);
+  sound.play(SONGS[plan.song]);
+  game.view.grown = TREES.filter(tree => save.tree(tree.id).done).length;
   await wait(1.2);
   sound.effect('crown');
   game.far.goal = 1;
   ui.caption('Steaua s-a aprins din nou!', 3.4);
   await wait(3.6);
+  ui.caption('Și scânteia a crescut!', 3);
+  await wait(3);
+  const next = TREES.filter(tree => tree.id === plan.id + 1)[0];
+  // The pictures of the next tree come meanwhile.
+  if (next) for (const name of ['/boughs', '/sprites', '/room.jpg']) picture(next.folder + name).catch(() => {});
   const left = world.level.stars - world.count;
   ui.card('ending', [make('h2', 'Bravo, ai ajuns în vârf!'), make('p', left ? 'Ai adunat ' + stars(world.count) + '.' : 'Ai adunat toate steluțele!'),
-    make('div.row', [make('button.big', left ? 'Mai caut în brad' : 'Mă plimb prin brad', stay), make('button.big.calm', 'Acasă', () => title())])]);
+    make('div.row', [next && make('button.big', 'Următorul brad', async () => { await change(next.id); play(!Object.keys(kept.stars).length); }),
+      make('button.big' + (next ? '.calm' : ''), left ? 'Mai caut în brad' : 'Mă plimb prin brad', stay), make('button.big.calm', 'Acasă', () => title())])]);
 }
 
 /** After the end the tree stays open: she can go anywhere. */
@@ -378,7 +508,9 @@ function tick(now) {
   last = now;
   const time = Math.min(0.05, frame / 1000), before = performance.now();
   if (game.mode === 'play') {
-    game.world.update(time, input.read());
+    const ask = input.read();
+    learn(ask, time);
+    game.world.update(time, ask);
     game.view.draw(time);
     const on = game.world.bubu.on;
     const door = !!(on && on.surprise === 'room');
@@ -393,14 +525,10 @@ async function start() {
     const slow = JSON.parse(localStorage.getItem('bubu-christmas-tree:quality'));
     if (slow && Date.now() - slow[1] < 30 * 864e5) game.quality = slow[0];
   } catch (error) { /* starts with full quality */ }
-  await load();
   game.hints = 0;
-  if (query.has('lantern')) kept.lantern = +query.get('lantern');
-  if (query.has('top')) kept.lantern = 6;
-  buildTree();
-  game.view.effort = game.quality < 0.6 ? 0 : game.quality < 1 ? 0.6 : 1;
-  resize();
-  if (query.has('test') || query.has('debug')) window.tree = { game, save, input, gfx, sound, play, pause, title, album, enterNook, reachTop, finish };
+  const wanted = +query.get('tree') || save.data.tree || 1;
+  await openTree(TREES.some(tree => tree.id === wanted) && opened(wanted) ? wanted : 1);
+  if (query.has('test') || query.has('debug')) window.tree = { game, save, input, gfx, sound, play, pause, title, album, enterNook, reachTop, finish, change, get plan() { return plan; } };
   title();
   requestAnimationFrame(tick);
   ui.curtain(true);

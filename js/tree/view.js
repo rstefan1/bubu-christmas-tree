@@ -24,6 +24,8 @@ export class View {
     this.counter = { x: 60, y: 50 };
     this.blink = 3;
     this.jolly = 0;
+    this.aurora = 0;            // seconds of northern lights left
+    this.grown = 0;             // how many trees made the spark bigger
     const lamps = {};
     for (const lamp of scenery.lamps) {
       const band = Math.floor(lamp.y / 300);
@@ -102,6 +104,44 @@ export class View {
     for (let k = 0; k < 9; k++) this.effects.push({ bird: true, x: x + (Math.random() - 0.5) * 60, y, vx: (Math.random() - 0.5) * 420, vy: -230 - Math.random() * 190, age: -k * 0.09, long: 5.5, size: 0.7 + Math.random() * 0.35, phase: Math.random() * 6 });
   }
 
+  /** A picture that flies: `more` says how (vx, vy, fall, spin, sway, flip). */
+  fly(pic, x, y, more) {
+    if (this.effects.length < 190) this.effects.push(Object.assign({ pic, x, y, vx: 0, vy: 0, fall: 0, age: 0, long: 4, size: 1, turn: 0, spin: 0 }, more));
+  }
+
+  /** A broken ornament falls, with crumbs around it. */
+  crumble(item) {
+    if (KINDS[item.type]) this.fly(item.type, item.x, item.y - KINDS[item.type].top, { vy: 40, fall: 1500, spin: (Math.random() - 0.5) * 1.6, long: 0.9 });
+    else this.fly(item.type, item.x, item.y, { vy: 40, fall: 1500, spin: (Math.random() - 0.5) * 3, long: 0.8 });
+    for (let k = 0; k < 6; k++) this.fly('crumb', item.x + (Math.random() - 0.5) * 150, item.y + 20 + Math.random() * 60, { vx: (Math.random() - 0.5) * 260, vy: -120 * Math.random(), fall: 1300, spin: 5, long: 0.8, size: 0.35 + Math.random() * 0.4 });
+  }
+
+  /** A gust of wind crosses the picture. */
+  gust(way) {
+    for (let k = 0; k < 7; k++) this.fly('gust', this.left + (way > 0 ? -200 : this.width + 200) - way * Math.random() * 500, this.top + Math.random() * this.height, { vx: way * (1100 + Math.random() * 500), long: 1.7, alpha: 0.5, flip: way < 0, size: 0.8 + Math.random() * 0.6 });
+  }
+
+  /** It rains with sweets. */
+  sweets(x, y) {
+    for (let k = 0; k < 46; k++) this.fly(['candy', 'mint', 'cane'][k % 3], x + (Math.random() - 0.5) * 1500, y - 800 - Math.random() * 200, { vy: 260 + Math.random() * 160, fall: 60, spin: (Math.random() - 0.5) * 3, age: -k * 0.09, long: 5, size: 0.30 + Math.random() * 0.12 });
+  }
+
+  /** Gingerbread men that dance in a row. */
+  dance(x, y) {
+    for (let k = -2; k <= 2; k++) this.fly('man', x + k * 170, y - 470, { hop: 70, sway: 0.28, phase: k * 0.9, long: 9, size: 0.72 });
+  }
+
+  /** The squirrel leaps from branch to branch and is gone. */
+  squirrel(x, y) {
+    const way = x > this.x ? -1 : 1;
+    this.fly('squirrel', x, y - 90, { vx: way * 330, hop: 150, phase: 0, long: 5, flip: way < 0 });
+  }
+
+  plane(x, y) {
+    const way = x > this.x ? -1 : 1;
+    this.fly('plane', x - way * 900, y - 260, { vx: way * 420, loop: 170, long: 6.5, flip: way < 0, trail: true });
+  }
+
   // ---- one picture --------------------------------------------------------------------------
 
   draw(time) {
@@ -113,9 +153,12 @@ export class View {
     this.top = Math.round((this.y - this.height / 2) * this.scale) / this.scale;
     gfx.begin(this.left, this.top, this.scale);
     this.room();
+    if (this.aurora > 0) this.sky(time);
     const view = { x: this.left, y: this.top, width: this.width, height: this.height };
     this.scenery.draw(view, this.frame, 1, { x: clamp(this.vx * 0.45, -500, 500), y: clamp(this.vy * 0.45, -650, 650) });
+    if (this.aurora > 0) this.sky(0);
     this.lights();
+    this.machines();
     this.things();
     this.drawBubu(time);
     this.particles(time);
@@ -130,6 +173,61 @@ export class View {
     const low = this.below - this.height / 2, high = this.world.level.tip - 260 + this.height / 2;
     const v = clamp((this.y - high) / (low - high), 0, 1);
     this.gfx.draw(room, 0, 0, room.width, room.height, k, 0, 0, k, this.left - (wide - this.width) * u, this.top - (tall - this.height) * v, 1);
+  }
+
+  /** Northern lights behind the tree. */
+  sky(time) {
+    this.aurora -= time;
+    const strong = Math.min(1, this.aurora / 2, (16 - this.aurora) / 2);
+    for (let k = 0; k < 22; k++) {
+      const x = this.left + this.width * (k / 21), wave = Math.sin(this.time * 0.6 + k * 0.5) * 90 + Math.sin(this.time * 0.37 + k * 0.23) * 70;
+      this.gfx.glow(x, this.top + this.height * 0.30 + wave, this.height * 0.34, k % 5 < 3 ? [0.25, 1, 0.6] : [0.6, 0.4, 1], strong * 0.5);
+      this.gfx.glow(x, this.top + this.height * 0.12 + wave * 0.8, this.height * 0.26, [0.3, 0.7, 1], strong * 0.35);
+    }
+  }
+
+  /** Trains, wheels, see-saws, biscuits and winds. */
+  machines() {
+    const level = this.world.level, t = this.time;
+    for (const wheel of level.wheels) {
+      if (!this.seen(wheel.x, wheel.y, 420)) continue;
+      this.sprite('wheel', wheel.x, wheel.y, 1.2, wheel.turn);
+      for (const seat of wheel.seats) this.sprite('seat', seat.x, seat.y, 1, 0);
+    }
+    for (const train of level.trains) {
+      if (!this.seen(train.x, train.y, 700)) continue;
+      const moving = train.speed > 60;
+      this.sprite('train', train.x, train.y + (moving ? Math.sin(t * 38) * 1.4 : 0), 1, 0, 1, train.way < 0);
+      if (moving && Math.random() < 0.25 * this.effort + 0.05) this.effects.push({ x: train.x + train.way * 350, y: train.y - 130, vx: -train.way * 60, vy: -90, age: 0, long: 1.1, color: [0.9, 0.86, 0.8], size: 26, fall: -30 });
+    }
+    for (const item of level.seesaws) {
+      if (!this.seen(item.x, item.y, 500)) continue;
+      this.sprite('pivot', item.x, item.y + 24, 0.52, 0);
+      this.sprite('beam', item.x, item.y, 1, item.tilt);
+      // The bear hops over to the other end and throws her up.
+      const part = item.toss ? 1 - item.toss / 0.62 : 1, to = -item.side * 165;
+      if (item.bear === undefined) item.bear = to;
+      const x = mix(item.toss ? item.bear : to, to, part), hop = item.toss ? Math.sin(Math.PI * part) * 210 : 0;
+      if (!item.toss) item.bear = to;
+      this.sprite('bear', item.x + x, item.y + Math.tan(item.tilt) * x - hop, 0.95, item.tilt, 1, item.side < 0);
+    }
+    for (const item of level.biscuits) {
+      if (item.gone || !this.seen(item.x, item.y, 200)) continue;
+      const size = item.grow ? 1 - item.grow / 0.4 : 1;
+      this.sprite('biscuit', item.x, item.y + (item.crack > 0 ? Math.sin(t * 55) * 2 : Math.sin(t * 1.6 + item.x) * 2), size, item.crack > 0 ? Math.sin(t * 41) * 0.03 : 0);
+    }
+    for (const wind of level.winds) {
+      const wide = wind.x1 - wind.x0, tall = wind.y1 - wind.y0;
+      if (wind.x1 < this.left - 300 || wind.x0 > this.left + this.width + 300 || wind.y1 < this.top - 300 || wind.y0 > this.top + this.height + 300) continue;
+      const many = wind.vx ? Math.round(wide / 210) : 8;
+      for (let k = 0; k < many; k++) {
+        const part = (t * (wind.vx ? 760 / wide : 1.15) + k * 0.618) % 1, fade = Math.sin(Math.PI * part) * (0.75 + 0.25 * (k % 2));
+        if (wind.vx) this.sprite('gust', wind.way > 0 ? wind.x0 + wide * part : wind.x1 - wide * part, wind.line - 70 + ((k * 0.382) % 1 - 0.5) * 230 + Math.sin(t * 2 + k) * 14, 1.25, 0, fade, wind.way < 0);
+        else this.sprite('gust', wind.x0 + wide * (0.14 + 0.72 * ((k * 0.382) % 1)), wind.y1 - tall * part, 1.15, -Math.PI / 2, fade, false);
+        const px = wind.vx ? wind.x0 + wide * ((part * wind.way + 1 + k * 0.13) % 1) : wind.x0 + wide * ((k * 0.73) % 1), py = wind.vx ? wind.line - 70 + Math.sin(k * 5 + t) * 120 : wind.y1 - tall * ((part + 0.4) % 1);
+        this.gfx.glow(px, py, 12, [0.85, 0.94, 1], fade * 1.5);
+      }
+    }
   }
 
   lights() {
@@ -155,13 +253,17 @@ export class View {
       }
       const what = KINDS[item.type];
       if (!what) continue;
+      if (item.gone) { this.thread(item.hookX, item.hookY + 10, item.hookX, item.hookY + item.thread); continue; }
+      const size = item.grow ? 1 - item.grow / 0.4 : 1;
       let turn = item.angle;
+      if (item.crack > 0) turn += Math.sin(this.time * 46) * 0.022 * (1.4 - item.crack / item.crumble);
       if (item.surprise && !stars[item.id] && Math.abs(item.x - world.bubu.x) < 620 && Math.abs(item.y - world.bubu.y) < 420) turn += Math.sin(this.time * 17) * 0.018 * (Math.sin(this.time * 2.1) > 0 ? 1 : 0.2);
       const x = item.hookX + Math.sin(item.angle) * item.thread, y = item.hookY + Math.cos(item.angle) * item.thread;
       const lit = stars[item.id];
       if (lit) gfx.glow(x - Math.sin(turn) * what.middle, y + what.middle, what.size * 2.15, LIGHTS[item.type], 0.50 + 0.07 * Math.sin(this.time * 1.3 + item.id));
+      if (item.type === 'cabin') gfx.glow(x, y + 210, 230, WARM, 0.75 + 0.12 * Math.sin(this.time * 2.4));
       this.thread(item.hookX, item.hookY + 10, x, y + 3);
-      this.sprite(item.type, x, y, 1, -turn);
+      this.sprite(item.type, x, y, size, -turn);
       if (item.bow === undefined) item.bow = item.id % 5 === 0;
       if (item.bow) this.sprite('bow', item.hookX, item.hookY + 4, 0.72, 0);
       if (!lit) {
@@ -170,7 +272,7 @@ export class View {
         this.sprite('star', x, up, 0.78, Math.sin(this.time * 1.6 + item.id) * 0.16);
       }
     }
-    for (const garland of level.garlands) for (const star of garland.stars) {
+    for (const ride of level.rides) for (const star of ride.stars) {
       if (stars[star.id] || !this.seen(star.x, star.y, 80)) continue;
       gfx.glow(star.x, star.y, 58, GOLD, 0.5);
       this.sprite('star', star.x, star.y + Math.sin(this.time * 2.2 + star.x) * 5, 0.78, Math.sin(this.time * 1.6 + star.x) * 0.16);
@@ -238,12 +340,30 @@ export class View {
   }
 
   particles(time) {
-    const gfx = this.gfx, spark = this.world.spark, grown = 0.62 + 0.25 * Object.keys(this.world.kept.items).length / 3;
+    const gfx = this.gfx, spark = this.world.spark, grown = 0.60 + 0.03 * (this.grown || 0) + 0.25 * Object.keys(this.world.kept.items).length / 3;
     for (let k = this.effects.length - 1; k >= 0; k--) {
       const one = this.effects[k];
       one.age += time;
       if (one.age < 0) continue;
       if (one.age > one.long) { this.effects.splice(k, 1); continue; }
+      if (one.pic) {
+        one.vy += one.fall * time;
+        one.x += one.vx * time;
+        one.y += one.vy * time;
+        one.turn += one.spin * time;
+        let x = one.x, y = one.y, turn = one.turn;
+        if (one.hop) y -= Math.abs(Math.sin(one.age * 4.4 + one.phase)) * one.hop;
+        if (one.sway) turn += Math.sin(one.age * 4.4 + one.phase) * one.sway;
+        if (one.loop) {
+          const a = clamp((one.age - 2.0) / 1.5, 0, 1) * Math.PI * 2, way = one.flip ? -1 : 1;
+          x += Math.sin(a) * one.loop * way;
+          y -= (1 - Math.cos(a)) * one.loop;
+          turn -= a * way;
+        }
+        if (one.trail && Math.random() < 0.5) this.effects.push({ x, y, vx: 0, vy: 0, age: 0, long: 1.2, color: GOLD, size: 15, fall: 30 });
+        this.sprite(one.pic, x, y, one.size, turn, Math.min(1, (one.long - one.age) * 3, one.age * 5) * (one.alpha || 1), one.flip);
+        continue;
+      }
       if (one.bird) {
         one.x += (one.vx + Math.sin(one.age * 2 + one.phase) * 130) * time;
         one.y += one.vy * time;
@@ -265,6 +385,11 @@ export class View {
       // Dust in the lamp light; it stays with the tree while the screen moves.
       const px = (k * 397.3 + Math.sin(this.time * 0.21 + k) * 90 - this.left * 0.9) % this.width, py = (k * 233.7 + this.time * (7 + k % 5) - this.top * 0.9) % this.height;
       gfx.glow(this.left + (px + this.width) % this.width, this.top + (py + this.height) % this.height, 6 + k % 4, WHITE, 0.35 + 0.25 * Math.sin(this.time + k * 2));
+    }
+    if (this.world.level.plan.snow) for (let k = 0; k < (this.effort > 0.5 ? 46 : 16); k++) {
+      const near = 0.7 + (k % 5) * 0.16;
+      const px = (k * 211.7 + Math.sin(this.time * 0.6 + k) * 46 + this.time * 22 - this.left * near) % this.width, py = (k * 137.9 + this.time * (62 + 13 * (k % 5)) - this.top * near) % this.height;
+      gfx.glow(this.left + (px + this.width) % this.width, this.top + (py + this.height) % this.height, 7 + 2.4 * (k % 5), [0.88, 0.94, 1], 0.85);
     }
     for (let k = this.flying.length - 1; k >= 0; k--) {
       const star = this.flying[k];

@@ -1,7 +1,11 @@
 // What every ornament is like. Heights are measured down from its ring, in units of the game.
 //   top: from the ring to the place where Bubu stands; half: half of the width she can stand on;
 //   size: the radius of what is seen, for its light; middle: from the ring to the middle.
+//   bounce: it throws Bubu up; crumble: seconds until it breaks under her.
+const SOFT = 2.2;
+
 export const KINDS = {
+  // The grandparents' house
   red: { top: 86, half: 128, size: 190, middle: 262, name: 'Globul mare, roșu' },
   ruby: { top: 66, half: 96, size: 142, middle: 196, name: 'Globul trandafiriu' },
   honey: { top: 68, half: 99, size: 146, middle: 201, name: 'Globul ca mierea' },
@@ -10,10 +14,35 @@ export const KINDS = {
   blue: { top: 64, half: 98, size: 138, middle: 190, bounce: true, name: 'Globul săltăreț' },
   bell: { top: 52, half: 74, size: 100, middle: 140, name: 'Clopoțelul' },
   house: { top: 55, half: 134, size: 165, middle: 190, name: 'Căsuța' },
+  // The snowy forest
+  frost: { top: 68, half: 99, size: 146, middle: 201, name: 'Globul de gheață' },
+  pinecone: { top: 46, half: 82, size: 135, middle: 175, name: 'Conul de brad' },
+  robin: { top: 68, half: 86, size: 122, middle: 160, name: 'Măcăleandrul' },
+  icicle: { top: 34, half: 82, size: 120, middle: 130, name: 'Țurțurii' },
+  mitten: { top: 54, half: 82, size: 140, middle: 190, name: 'Mănușa' },
+  // Gingerbread: what is baked breaks, what is sugar holds
+  heart: { top: 86, half: 98, size: 125, middle: 160, crumble: SOFT, name: 'Inima de turtă' },
+  cookie: { top: 71, half: 90, size: 120, middle: 179, crumble: SOFT, name: 'Turta cu fulg' },
+  man: { top: 57, half: 76, size: 142, middle: 185, crumble: SOFT, name: 'Omulețul de turtă' },
+  cane: { top: 33, half: 78, size: 130, middle: 150, name: 'Bastonașul' },
+  candy: { top: 69, half: 88, size: 112, middle: 142, name: 'Bomboana roșie' },
+  mint: { top: 61, half: 82, size: 104, middle: 127, name: 'Bomboana verde' },
+  cabin: { top: 58, half: 116, size: 160, middle: 190, bounce: true, name: 'Căsuța cu lumină' },
+  'cabin-dark': { top: 58, half: 116, size: 160, middle: 190, name: 'Căsuța închisă' },
+  // The workshop
+  horse: { top: 116, half: 88, size: 135, middle: 165, name: 'Căluțul' },
+  drum: { top: 70, half: 104, size: 120, middle: 145, name: 'Toba' },
+  spinner: { top: 112, half: 88, size: 125, middle: 165, name: 'Titirezul' },
+  cube: { top: 63, half: 96, size: 122, middle: 155, name: 'Cubul' },
+  soldier: { top: 39, half: 60, size: 155, middle: 190, name: 'Soldățelul' },
+  musicbox: { top: 75, half: 104, size: 138, middle: 170, name: 'Cutia muzicală' },
 };
 
 /** Tones of the light around a touched ornament. */
 export const LIGHTS = {
   red: [1, 0.55, 0.34], ruby: [1, 0.5, 0.6], honey: [1, 0.74, 0.32], plum: [0.82, 0.56, 1], ivory: [1, 0.84, 0.6],
   blue: [0.45, 0.72, 1], bell: [1, 0.78, 0.36], house: [1, 0.7, 0.36],
+  frost: [0.6, 0.85, 1], pinecone: [1, 0.76, 0.46], robin: [1, 0.62, 0.34], icicle: [0.6, 0.86, 1], mitten: [1, 0.5, 0.45],
+  heart: [1, 0.68, 0.36], cookie: [1, 0.72, 0.4], man: [1, 0.7, 0.4], cane: [1, 0.56, 0.5], candy: [1, 0.5, 0.46], mint: [0.5, 1, 0.66], cabin: [1, 0.76, 0.36], 'cabin-dark': [0.8, 0.7, 1],
+  horse: [1, 0.76, 0.42], drum: [1, 0.6, 0.45], spinner: [1, 0.8, 0.4], cube: [1, 0.82, 0.4], soldier: [1, 0.6, 0.5], musicbox: [1, 0.8, 0.5],
 };

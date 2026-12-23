@@ -17,8 +17,11 @@ PORT = 8931
 SHELL = sorted(glob.glob(os.path.expanduser('~/.cache/ms-playwright/chromium_headless_shell-*/*/*headless*shell')))
 CLIMB = '''async () => {
   const bot = await import('/tests/bot.js');
-  const plan = (await import('/js/trees/cottage.js')).default;
-  return { climb: bot.climb(plan), clumsy: bot.climb(plan, true), crowded: bot.crowded(plan) };
+  const { TREES } = await import('/js/trees/index.js');
+  return TREES.map(plan => {
+    const good = bot.climb(plan), slow = bot.climb(plan, true), look = bot.crowded(plan);
+    return [plan.name, good.ok ? good : { failed: good }, slow.ok ? { time: slow.time, count: slow.count, hard: slow.hard } : { failed: slow }, look];
+  });
 }'''
 
 server = subprocess.Popen([sys.executable, 'serve.py', str(PORT)], stdout=subprocess.DEVNULL)
@@ -29,7 +32,7 @@ try:
         page = browser.new_page()
         page.on('pageerror', lambda error: print('ERROR', error))
         page.goto('http://localhost:%d/tests/' % PORT)
-        print(json.dumps(page.evaluate(sys.argv[1] if len(sys.argv) > 1 else CLIMB), indent=1)[:4000])
+        print(json.dumps(page.evaluate(sys.argv[1] if len(sys.argv) > 1 else CLIMB), ensure_ascii=False)[:9000])
         browser.close()
 finally:
     server.terminate()

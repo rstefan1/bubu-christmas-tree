@@ -1,7 +1,9 @@
 // Grows the plan of a tree: which ornaments hang in it, where, and the way to its top.
 //
 // The tree has rows of ornaments, very long at its foot and short near the top. From every row
-// something leads to the next one: a bouncing globe under a thick branch, or two ornaments like stairs.
+// something leads to the next one, in turn: a lift under a thick branch (a bouncing globe, a wind that
+// blows upwards, a house with a light, a see-saw) or two ornaments like stairs (or a wheel with seats).
+// Some rows are crossed in a special way: on a garland, with the wind, over biscuits, by train.
 // The main way crosses the rows from one side to the other; the rest is for those who like to explore.
 //
 // x is 0 at the trunk; y is 0 on the floor and negative above it.
@@ -16,7 +18,8 @@ export function growLevel(plan) {
   const spread = (low, high) => low + (high - low) * next();
   const height = plan.first + plan.step * (plan.rows - 1);
   const half = up => plan.top + (plan.base - plan.top) * Math.pow(clamp(1 - up / height, 0, 1), plan.slope);
-  const level = { plan, height, half, ornaments: [], limbs: [], garlands: [], gifts: [], items: [], way: [], crown: null };
+  const level = { plan, height, half, ornaments: [], limbs: [], garlands: [], gifts: [], items: [], way: [], crown: null,
+    winds: [], wheels: [], trains: [], seesaws: [], biscuits: [], shelves: [], rides: [] };
   let last = '';
 
   function kind() {
@@ -27,7 +30,7 @@ export function growLevel(plan) {
   }
   function ornament(type, x, up, extra) {
     const what = KINDS[type];
-    const item = Object.assign({ id: 0, type, x, y: -up, thread: spread(92, 138), half: what.half, bounce: !!what.bounce }, extra);
+    const item = Object.assign({ id: 0, type, x, y: -up, thread: spread(92, 138), half: what.half, bounce: !!what.bounce, crumble: what.crumble || 0 }, extra);
     // The hook in the branch: everything swings around it.
     item.hookX = x;
     item.hookY = -up - what.top - item.thread;
@@ -36,6 +39,56 @@ export function growLevel(plan) {
   }
   const step = (surface, how) => level.way.push({ x: surface.x, y: surface.y, surface, how: how || 'jump' });
 
+  /** A stretch of a row that is crossed in a special way, with five stars along it. */
+  function crossing(kind, at, leave, way, up, row, taken) {
+    const ride = { kind, way, row, stars: [] };
+    const stars = (x0, x1, y) => { for (let k = 1; k <= 5; k++) ride.stars.push({ x: x0 + (x1 - x0) * k / 6, y: typeof y === 'function' ? y(k / 6) : y }); };
+    level.rides.push(ride);
+    if (kind === 'garland') {
+      // From above the branch to the place where the row is left.
+      const start = at + way * 150, end = leave - way * 150, rise = up + 250, low = up + 96;
+      ride.points = [];
+      for (let k = 0; k <= 40; k++) {
+        const t = k / 40;
+        ride.points.push([start + (end - start) * t, -(rise + (low - rise) * t) + Math.sin(Math.PI * t) * 74]);
+      }
+      for (let k = 1; k <= 5; k++) {
+        const point = ride.points[Math.round(k * 40 / 6)];
+        ride.stars.push({ x: point[0], y: point[1] - 88 });
+      }
+      level.garlands.push(ride);
+      step({ x: ride.points[2][0], y: ride.points[2][1], half: 60, ride });
+      taken.push([Math.min(start, end) - 60, Math.max(start, end)]);
+      return;
+    }
+    const start = at + way * 330, end = leave - way * 210;
+    taken.push([Math.min(start, end) - 120, Math.max(start, end) + 120]);
+    if (kind === 'wind') {
+      const line = -(up + 200);
+      Object.assign(ride, { x0: Math.min(start, end), x1: Math.max(start, end), y0: line - 230, y1: -(up + 40), line, vx: way * 760, vy: 0 });
+      level.winds.push(ride);
+      stars(start + way * 200, end, line - 84);
+      step({ x: at + way * 520, y: line, half: 60, ride });
+    } else if (kind === 'biscuits') {
+      const first = at + way * 545, last = leave - way * 330, count = Math.max(1, Math.round(Math.abs(last - first) / 205));
+      ride.list = [];
+      for (let k = 0; k <= count; k++) {
+        const one = { type: 'biscuit', x: first + (last - first) * k / count, y: -up + Math.sin(k * 1.3) * 22, half: 82, still: true, crumble: 1.3 };
+        level.biscuits.push(one);
+        ride.list.push(one);
+        step(one);
+      }
+      stars(first, last, -up - 150);
+    } else if (kind === 'train') {
+      const train = { type: 'train', train: true, moves: true, ride, way, half: 146, x0: at + way * 575, x1: leave - way * 650, y: -up - 4, speed: 0, away: 9 };
+      train.x = train.goal = train.x0;
+      ride.train = train;
+      level.trains.push(train);
+      stars(train.x0, train.x1, -up - 100);
+      step(train);
+    }
+  }
+
   // Gifts on the floor, the first steps.
   for (const [x, type, up, wide] of plan.gifts) level.gifts.push({ type, x, y: -up, half: wide, still: true });
   const doorway = level.gifts[0];
@@ -43,18 +96,19 @@ export function growLevel(plan) {
   step({ x: level.start.x, y: 0, half: 1e6, floor: true });
   step(doorway);
 
-  let at = doorway.x + plan.side * 60, way = plan.side, came = 'floor', from = null;
+  let at = doorway.x + plan.side * 60, way = plan.side, came = 'floor', from = null, rails = 0;
   for (let row = 0; row < plan.rows; row++) {
     const up = plan.first + plan.step * row;
     const wide = half(up);
-    const slide = plan.garlands.indexOf(row) >= 0;
+    const cross = plan.cross.rows.indexOf(row) >= 0 ? plan.cross.kind : '';
     const top = row === plan.rows - 1;
     const column = mix(LOW, HIGH, up / height), stair = column * 0.5;
     // Where the way leaves this row: a whole number of jumps away.
     if (came === 'steps') at = from + way * column * 0.6;
-    const across = Math.min(wide * 0.5 + Math.abs(at), slide ? 2300 : plan.across);
+    if (came === 'wheel') at = from + way * 500;
+    const across = Math.min(wide * 0.5 + Math.abs(at), cross ? 2300 : plan.across);
     const lead = came === 'bounce' ? BESIDE : column;
-    const jumps = Math.max(0, Math.round((Math.min(across, wide * 0.62 - at * way) - lead) / column));
+    const jumps = Math.max(cross && cross !== 'garland' ? 2 : 0, Math.round((Math.min(across, wide * 0.62 - at * way) - lead) / column));
     let leave = top ? 0 : at + way * (lead + jumps * column);
     if (!top && Math.abs(leave) > wide) leave = at - way * lead;
     const taken = [];           // stretches of the row that stay free: [from, to]
@@ -66,48 +120,57 @@ export function growLevel(plan) {
       taken.push([at - 600, at + 600]);
       step(limb, 'bounce');
     } else if (came === 'steps') {
-      const first = ornament('bell', from - way * stair, up - plan.step * 0.66, { stair: true });
-      const second = ornament('ivory', from - way * 6, up - plan.step * 0.33, { stair: true, thread: 70 });
-      second.hookY = second.y - KINDS.ivory.top - 70;
+      // Never over the rails of a train.
+      const aside = rails && rails === way ? way : -way;
+      const first = ornament(plan.stairs[0], from + aside * stair, up - plan.step * 0.66, { stair: true });
+      const second = ornament(plan.stairs[1], from - way * 6, up - plan.step * 0.33, { stair: true, thread: 70 });
+      second.hookY = second.y - KINDS[plan.stairs[1]].top - 70;
       step(first);
       step(second);
-      const aside = from - way * (stair + 230);
-      taken.push([Math.min(aside, from - 270), Math.max(aside, from + 270)]);
+      const end = from + aside * (stair + 230);
+      taken.push([Math.min(end, from - 270), Math.max(end, from + 270)]);
       if (Math.abs(leave - at) >= column * 0.7) fixed.push({ x: at });
       else leave = at;
     }
-    if (slide) {
-      // A garland to slide on, from above the branch to the place where the row is left.
-      const start = at + way * 150, end = leave - way * 150, rise = up + 250, low = up + 96;
-      const points = [];
-      for (let k = 0; k <= 40; k++) {
-        const t = k / 40;
-        points.push([start + (end - start) * t, -(rise + (low - rise) * t) + Math.sin(Math.PI * t) * 74]);
-      }
-      const garland = { points, way, row, stars: [] };
-      level.garlands.push(garland);
-      taken.push([Math.min(start, end) - 60, Math.max(start, end) - 0]);
-      step({ x: points[2][0], y: points[2][1], half: 60, garland }, 'jump');
+    if (came === 'wheel') {
+      const wheel = { wheel: true, x: from, y: -(up - plan.step / 2), radius: 215, turn: 0, way, half: 84, seats: [] };
+      for (let k = 0; k < 4; k++) wheel.seats.push({ type: 'seat', of: wheel, angle: k * Math.PI / 2, half: 84, moves: true, x: from, y: wheel.y });
+      level.wheels.push(wheel);
+      step(wheel);
+      taken.push([from - 450, from + 450]);
+      fixed.push({ x: at });
     }
-    const bounce = !top && row % 2 === 1;
-    fixed.push({ x: leave, type: bounce || top ? 'blue' : undefined, leave: true });
+    if (cross) crossing(cross, at, leave, way, up, row, taken);
+
+    const lift = !top && row % 2 === 0 ? '' : plan.lift;
+    if (lift === 'seesaw') {
+      // It stands on a thick branch of its own.
+      level.shelves.push({ type: 'limb1', x: leave, y: -(up - 74), half: 372, limb: true, still: true, shelf: true });
+      level.seesaws.push({ type: 'seesaw', seesaw: true, x: leave, y: -up, half: 205, still: true, tilt: 0.16, toss: 0, side: 1 });
+      fixed.push({ x: leave, empty: true });
+    } else fixed.push({ x: leave, type: KINDS[lift] ? lift : undefined, leave: true });
+    if (lift === 'draft') level.winds.push({ draft: true, x0: leave - 205, x1: leave + 205, y0: -(up + plan.step + (top ? 45 : 0) - 8), y1: -(up + 46), vx: 0, vy: -780, row });
 
     // The rest of the row, on both sides of the fixed ornaments.
     const columns = [];
     const free = x => Math.abs(x) <= wide && fixed.every(f => Math.abs(f.x - x) > column * 0.86) &&
       taken.every(([a, b]) => x < a || x > b) && columns.every(c => Math.abs(c.x - x) > column * 0.86);
-    for (const f of fixed) columns.push({ x: f.x, type: f.type, fixed: true, leave: f.leave });
+    for (const f of fixed) columns.push({ x: f.x, type: f.type, fixed: true, leave: f.leave, empty: f.empty });
     if (came === 'bounce') for (const side of [-1, 1]) if (free(at + side * BESIDE)) columns.push({ x: at + side * BESIDE });
     for (const f of fixed) {
       for (const side of [-1, 1]) for (let x = f.x + side * column; Math.abs(x) <= wide; x += side * column) if (free(x)) columns.push({ x });
     }
     for (let x = -wide; x <= wide; x += 40) if (free(x)) columns.push({ x });
     columns.sort((a, b) => a.x - b.x);
-    const made = columns.map(place => ornament(place.type || kind(), place.x + (place.fixed ? 0 : spread(-30, 30)),
+    if (lift === 'cabin') {
+      // Many houses, and a light only in one.
+      columns.filter(place => !place.leave).sort((a, b) => Math.abs(a.x - leave) - Math.abs(b.x - leave)).slice(0, 2).forEach(place => { place.type = 'cabin-dark'; });
+    }
+    const made = columns.filter(place => !place.empty).map(place => ornament(place.type || kind(), place.x + (place.fixed ? 0 : spread(-30, 30)),
       up + (place.fixed ? 0 : spread(row ? -64 : 0, 64)), { row, leave: place.leave }));
 
     // The way through the row.
-    if (!slide) {
+    if (!cross) {
       const low = Math.min(at, leave) - 30, high = Math.max(at, leave) + 30;
       const passed = made.filter(item => item.x >= low && item.x <= high);
       if (way < 0) passed.reverse();
@@ -115,9 +178,11 @@ export function growLevel(plan) {
     } else {
       step(made.filter(item => item.leave)[0], 'slide');
     }
+    if (lift === 'seesaw') step(level.seesaws[level.seesaws.length - 1]);
     from = leave;
-    came = bounce ? 'bounce' : 'steps';
-    if (bounce) at = clamp(leave, -wide, wide);
+    rails = cross === 'train' ? way : 0;
+    came = lift ? 'bounce' : plan.wheels && plan.wheels.indexOf(row) >= 0 ? 'wheel' : 'steps';
+    if (lift) at = clamp(leave, -wide, wide);
     way = leave > 0 ? -1 : leave < 0 ? 1 : -way;
   }
 
@@ -129,12 +194,7 @@ export function growLevel(plan) {
 
   // Two bouncing globes must not wait next to each other, and none in the middle of the way by mistake.
   level.ornaments.forEach((item, id) => { item.id = id; });
-  level.garlands.forEach((garland, g) => {
-    for (let k = 1; k <= 5; k++) {
-      const point = garland.points[Math.round(k * 40 / 6)];
-      garland.stars.push({ id: 'g' + g + '-' + k, x: point[0], y: point[1] - 88 });
-    }
-  });
+  level.rides.forEach((ride, g) => ride.stars.forEach((star, k) => { star.id = 'g' + g + '-' + (k + 1); }));
   // Things of the story wait on thick branches of the main way.
   plan.items.forEach(([name, order]) => {
     const limb = level.limbs[order];
@@ -155,6 +215,6 @@ export function growLevel(plan) {
       choice.hookY = -up - KINDS[type].top - choice.thread;
     }
   });
-  level.stars = level.ornaments.length + level.garlands.length * 5;
+  level.stars = level.ornaments.length + level.rides.length * 5;
   return level;
 }

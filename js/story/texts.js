@@ -18,4 +18,47 @@ export const STORIES = {
     ],
     names: { wing: 'Aripa îngerului', house: 'Casa din Nazaret', scroll: 'Vestea' },
   },
+  2: {
+    title: 'Drumul spre Betleem',
+    things: ['order', 'travel', 'city'],
+    steps: [
+      { needs: 'order', ask: 'Ce a trimis Cezarul?', scenes: [
+        { picture: 1, text: 'Cezarul a poruncit ca toți să se înscrie.', from: 'Luca 2, 1' }] },
+      { needs: 'travel', ask: 'Ce iei cu tine la drum?', scenes: [
+        { picture: 2, text: 'Fiecare mergea să se înscrie în cetatea lui.', from: 'Luca 2, 3' },
+        { picture: 3, text: 'Iosif și Maria au plecat din Nazaret.', from: 'Luca 2, 4-5' }] },
+      { needs: 'city', ask: 'Unde trebuiau să ajungă?', scenes: [
+        { picture: 4, text: 'Drumul lor ducea la Betleem, cetatea lui David.', from: 'Luca 2, 4' }] },
+    ],
+    names: { order: 'Porunca', travel: 'Traista', city: 'Betleemul' },
+  },
+  3: {
+    title: 'Nu mai era loc',
+    things: ['gate', 'hourglass', 'door'],
+    steps: [
+      { needs: 'gate', ask: 'Pe unde intri într-o cetate?', scenes: [
+        { picture: 1, text: 'Iosif și Maria au ajuns la Betleem.', from: 'Luca 2, 4-6' }] },
+      { needs: 'hourglass', ask: 'Ce arată că trece vremea?', scenes: [
+        { picture: 2, text: 'A venit vremea ca Maria să nască.', from: 'Luca 2, 6' }] },
+      { needs: 'door', ask: 'Unde bați când cauți adăpost?', scenes: [
+        { picture: 3, text: 'Dar nu mai era loc de găzduire.', from: 'Luca 2, 7' }] },
+    ],
+    names: { gate: 'Poarta cetății', hourglass: 'Clepsidra', door: 'Ușa închisă' },
+  },
+  4: {
+    title: 'Nașterea Domnului',
+    song: 'nativity',
+    things: ['swaddle', 'manger', 'prophecy'],
+    steps: [
+      { needs: 'swaddle', ask: 'Cu ce este înfășat un prunc?', scenes: [
+        { picture: 1, text: 'Maria L-a născut pe Fiul ei, Iisus.', from: 'Luca 2, 7; Matei 1, 25' },
+        { picture: 1, text: 'Apoi Maria L-a înfășat.', from: 'Luca 2, 7' }] },
+      { needs: 'manger', ask: 'Unde L-a culcat Maria?', scenes: [
+        { picture: 2, text: 'L-a culcat în iesle.', from: 'Luca 2, 7' }] },
+      { needs: 'prophecy', ask: 'Ce scrisese proorocul despre El?', scenes: [
+        { picture: 3, text: '„Vor chema numele Lui Emanuel.”', from: 'Matei 1, 23' },
+        { picture: 3, text: 'Emanuel înseamnă: „Cu noi este Dumnezeu”.', from: 'Matei 1, 23' }] },
+    ],
+    names: { swaddle: 'Scutecele', manger: 'Ieslea', prophecy: 'Cartea proorocului' },
+  },
 };

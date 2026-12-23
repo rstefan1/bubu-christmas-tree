@@ -15,15 +15,23 @@ export function climb(plan, clumsy) {
     if (world.at !== last) { last = world.at; stuck = 0; }
     stuck += STEP;
     if (stuck > (clumsy ? 120 : 25)) return { ok: false, time, at: world.at, node: next, on: world.support, x: bubu.x, y: bubu.y, count };
-    const nx = next.surface.still || !next.surface.type ? next.x : world.surfaceX(next.surface);
-    const dx = nx - bubu.x, aim = Math.abs(dx) > (on ? 26 : 14) ? Math.sign(dx) : 0;
+    const spot = world.spot(), dx = spot.x - bubu.x;
+    let aim = Math.abs(dx) > (on ? 26 : 14) ? Math.sign(dx) : 0;
     let jump = false;
     if (on) {
       const edge = on.half - (bubu.x - world.surfaceX(on)) * Math.sign(dx);
-      const reach = next.surface.garland ? 260 : 560;
+      const reach = next.surface.ride && next.surface.ride.points ? 260 : 560;
       jump = !held && (Math.abs(dx) < reach || (edge < 20 && !on.floor)) && !(clumsy && Math.random() < 0.85);
       if (jump) tries[world.at] = (tries[world.at] || 0) + 1;
     } else if (!bubu.ride) jump = bubu.vy < 0 || Math.abs(dx) > 90;
+    if (on) {
+      const rise = bubu.y - spot.y;
+      // On a train until it stops, on the see-saw until it throws, on the wheel until it is high; and a seat must come first.
+      if ((on.train && Math.abs(on.goal - on.x) > 2) || on.seesaw) { aim = 0; jump = false; }
+      if (on.type === 'seat' && (rise > 290 || Math.abs(dx) > 640)) { aim = 0; jump = false; }
+      if (next.surface.wheel && (rise > 290 || rise < -40 || Math.abs(dx) > 150)) { aim = Math.abs(bubu.x - world.surfaceX(on)) > 20 ? Math.sign(world.surfaceX(on) - bubu.x) : 0; jump = false; }
+      if (next.surface.train && Math.abs(dx) > 700) { aim = 0; jump = false; }
+    }
     world.update(STEP, { way: bubu.ride ? 0 : aim, jump, pressed: jump && !held && !!on, down: false });
     held = jump;
     time += STEP;
@@ -41,7 +49,7 @@ export function crowded(plan) {
     if (Math.abs(a.x - b.x) < 175 && Math.abs(a.y - b.y) < 215) found.push([a.type, b.type, Math.round(a.x - b.x), Math.round(a.y - b.y), a.row, b.row]);
   }
   // Every ornament needs a neighbour from which a jump reaches it.
-  const all = list.concat(world.level.limbs, world.level.gifts, { x: 0, y: 0, half: 1e6 });
+  const all = list.concat(world.level.limbs, world.level.gifts, world.level.shelves, world.level.seesaws, world.level.biscuits, { x: 0, y: 0, half: 1e6 });
   const lonely = list.filter(b => !all.some(a => a !== b && a.y - b.y < (a.bounce ? 760 : 330) && a.y - b.y > -900 && Math.abs(a.x - b.x) - a.half - b.half < (a.y - b.y > 100 ? 480 : 700)))
     .map(item => [item.type, item.row, Math.round(item.x)]);
   const rows = {};

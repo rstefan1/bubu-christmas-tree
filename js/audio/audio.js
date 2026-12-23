@@ -120,7 +120,46 @@ export class Audio {
     level.connect(this.music);
   }
 
-  noise(start, long, from, to, volume, narrow) {
+  /** A wooden flute that breathes. */
+  flute(note, start, long, volume) {
+    const context = this.context, pitch = hertz(note), level = context.createGain(), shake = context.createOscillator(), deep = context.createGain();
+    level.gain.setValueAtTime(0.0001, start);
+    level.gain.linearRampToValueAtTime(0.17 * volume, start + 0.07);
+    level.gain.linearRampToValueAtTime(0.12 * volume, start + Math.max(0.1, long * 0.7));
+    level.gain.linearRampToValueAtTime(0.0001, start + long + 0.12);
+    shake.frequency.value = 4.6;
+    deep.gain.setValueAtTime(0, start);
+    deep.gain.linearRampToValueAtTime(pitch * 0.006, start + Math.max(0.2, long));
+    shake.connect(deep);
+    for (const [times, share] of [[1, 1], [2, 0.16], [3, 0.05]]) {
+      const wave = context.createOscillator(), part = context.createGain();
+      wave.frequency.value = pitch * times;
+      part.gain.value = share;
+      deep.connect(wave.frequency);
+      wave.connect(part);
+      part.connect(level);
+      wave.start(start);
+      wave.stop(start + long + 0.15);
+    }
+    shake.start(start);
+    shake.stop(start + long + 0.15);
+    level.connect(this.music);
+  }
+
+  /** A string plucked with a finger. */
+  pluck(note, start, volume) {
+    const pitch = hertz(note);
+    this.tone('triangle', pitch, start, 0.34, 0.30 * volume, this.music);
+    this.tone('sine', pitch * 3, start, 0.09, 0.07 * volume, this.music);
+  }
+
+  /** A small wooden hammer. */
+  tick(start, volume) {
+    this.tone('sine', 1250, start, 0.05, 0.10 * volume, this.music, 820);
+    this.noise(start, 0.04, 2600, 1900, 0.06 * volume, 1.5, this.music);
+  }
+
+  noise(start, long, from, to, volume, narrow, into) {
     const context = this.context, source = context.createBufferSource(), band = context.createBiquadFilter(), level = context.createGain();
     source.buffer = this.hiss;
     source.loop = true;
@@ -133,7 +172,7 @@ export class Audio {
     level.gain.exponentialRampToValueAtTime(0.0001, start + long);
     source.connect(band);
     band.connect(level);
-    level.connect(this.effects);
+    level.connect(into || this.effects);
     source.start(start, Math.random() * 0.5);
     source.stop(start + long + 0.02);
   }
@@ -149,6 +188,8 @@ export class Audio {
     else if (name === 'rescue') [84, 81, 79, 76, 79, 84].forEach((note, k) => this.box(note, now + k * 0.2, 0.32, into));
     else if (name === 'helper') this.tone('sine', 420, now, 0.5, 0.12, into, 900);
     else if (name === 'birds') for (let k = 0; k < 9; k++) this.noise(now + k * 0.11, 0.09, 1500, 900, 0.10, 0.8);
+    else if (name === 'train') for (const [at, long] of [[0, 0.16], [0.22, 0.42]]) for (const note of [72, 76, 79]) this.tone('triangle', 440 * Math.pow(2, (note - 69) / 12), now + at, long, 0.05, into);
+    else if (name === 'tune') [79, 84, 83, 84, 88, 86, 84, 81, 79, 76, 79, 84].forEach((note, k) => this.box(note, now + 0.3 + k * 0.24, 0.7, into));
     else if (name === 'button') this.box(79, now, 0.4, into);
     else if (name === 'wrong') this.tone('sine', 240, now, 0.22, 0.12, into, 190);
     else if (name === 'crown') [60, 64, 67, 72, 76, 79, 84, 88, 91].forEach((note, k) => { this.box(note, now + k * 0.1, 0.8, into); if (k < 4) this.harp(note - 12, now + k * 0.1, 0.8, into); });

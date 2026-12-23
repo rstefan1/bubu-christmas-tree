@@ -1,0 +1,23 @@
+// The third tree: gingerbread. What is baked breaks under Bubu; sugar holds. Only the house with a light helps.
+export default {
+  id: 3,
+  name: 'Turta dulce',
+  folder: 'tree-3',
+  seed: 52,
+  rows: 16, first: 440, step: 640,
+  base: 4300, top: 430, slope: 1.22,
+  across: 2400,
+  side: 1,
+  kinds: ['heart', 'cane', 'cookie', 'candy', 'man', 'mint', 'heart', 'candy', 'cookie', 'cane'],
+  gifts: [[-2300, 'gift1', 150, 96], [-3300, 'gift2', 140, 74], [-900, 'gift3', 150, 116], [700, 'gift2', 140, 74], [2100, 'gift1', 150, 96], [3200, 'gift3', 150, 116]],
+  lift: 'cabin', stairs: ['mint', 'cane'],
+  cross: { kind: 'biscuits', rows: [2, 6, 10] },
+  bulbs: ['red', 'warm', 'green'],
+  items: [['gate', 1], ['hourglass', 4], ['door', 6]],
+  surprises: [['sweets', 4, -1], ['dance', 8, 1]],
+  album: ['heart', 'cookie', 'man', 'cane', 'candy', 'mint', 'cabin', 'cabin-dark'],
+  found: { sweets: ['mint', 'Surpriză: ploaia dulce'], dance: ['man', 'Surpriză: dansul'] },
+  song: 'kitchen',
+  intro: ['Ce bine miroase a turtă dulce!', 'Dar turta se rupe. Sari repede!'],
+  hints: { crumble: 'Turta se rupe. Bomboanele țin!', cabin: 'Căsuța cu lumină te ajută!' },
+};

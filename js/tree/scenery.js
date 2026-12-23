@@ -105,12 +105,13 @@ export class Scenery {
         const t = k / (bends * 10);
         points.push([-wide + wide * 2 * t, -up + Math.sin(t * bends * Math.PI) * 38 + Math.sin(t * 9 + r) * 24]);
       }
-      this.wire(points, '#10201d', 3.2, ['warm'], 158, 0.6, r);
+      this.wire(points, '#10201d', 3.2, level.plan.bulbs, 158, 0.6, r);
     }
 
     // Lit branches: one behind every hook, so that everything hangs from something.
     const lit = ['blue1', 'green1', 'blue2', 'green2'];
     const hooks = level.ornaments.map(item => [item.hookX, item.hookY]);
+    for (const wheel of level.wheels) hooks.push([wheel.x, wheel.y - 330]);
     hooks.sort((a, b) => a[1] - b[1]);
     for (const [x, y] of hooks) {
       const side = Math.abs(x) < 130 ? pick([-1, 1]) : Math.sign(x), name = pick(lit), scale = spread(0.88, 1.06);
@@ -118,7 +119,7 @@ export class Scenery {
       this.darken(x, y + 46, length * 0.55, 88);
       this.add(name, foot, y - length * 0.062 + spread(-6, 6), scale, side * spread(-0.03, 0.03), side < 0);
     }
-    for (const limb of level.limbs) {
+    for (const limb of level.limbs.concat(level.shelves)) {
       const grown = limb.half / (limb.type === 'limb1' ? 372 : 342);
       this.darken(limb.x, limb.y + 80, limb.half * 1.15, 120);
       this.add(limb.type, limb.x, limb.y, grown, 0, false);
@@ -128,6 +129,8 @@ export class Scenery {
       this.wire(garland.points, '#1d4a3c', 9, BULBS, 96, 1, g, '#c99a45');
       for (const point of [garland.points[0], garland.points[40]]) this.hoop(point[0], point[1]);
     });
+    for (const train of level.trains) this.track(train);
+    for (const wheel of level.wheels) this.post(wheel);
     for (const [x, y] of hooks) this.hook(x, y);
 
     // The floor, and gifts nobody can climb.
@@ -163,6 +166,48 @@ export class Scenery {
         pen.moveTo(x + shift, y + 14);
         pen.quadraticCurveTo(x - 26 + shift, y - 190, x + 8, y - 282 + shift);
         pen.quadraticCurveTo(x + 32, y - 318 + shift, x + 66, y - 282 + shift);
+        pen.stroke();
+      }
+    });
+  }
+
+  /** Wooden rails for a train, hung with cords from the branches above. */
+  track(train) {
+    const back = train.x0 - train.way * 175, front = train.x1 + train.way * 445, y = train.y + 113;
+    const left = Math.min(back, front), right = Math.max(back, front);
+    this.addPaint(left - 20, y - 330, right + 20, y + 60, pen => {
+      pen.lineCap = 'round';
+      const line = (color, width, x0, y0, x1, y1) => {
+        pen.strokeStyle = color;
+        pen.lineWidth = width;
+        pen.beginPath();
+        pen.moveTo(x0, y0);
+        pen.lineTo(x1, y1);
+        pen.stroke();
+      };
+      for (let x = left + 40; x < right; x += (right - left - 80) / Math.max(1, Math.round((right - left) / 420)) - 0.01) {
+        line('#2c1a10', 7, x, y - 320, x, y + 10);
+        line('#c9a566', 4, x - 1, y - 320, x - 1, y + 10);
+      }
+      line('rgba(5,8,10,.45)', 22, left, y + 22, right, y + 22);
+      for (let x = left + 14; x <= right - 10; x += 46) { line('#3a2012', 13, x, y + 8, x, y + 24); line('#8a5a34', 8, x - 1, y + 8, x - 1, y + 22); }
+      line('#4a2814', 13, left, y + 7, right, y + 7);
+      line('#b8824c', 9, left, y + 5, right, y + 5);
+      line('#efc88c', 2.5, left, y + 2, right, y + 2);
+    });
+  }
+
+  /** The board that holds a wheel, from its middle up to the branch. */
+  post(wheel) {
+    const x = wheel.x, y = wheel.y;
+    this.addPaint(x - 30, y - 340, x + 30, y + 30, pen => {
+      pen.lineCap = 'round';
+      for (const [color, width, shift] of [['#22120a', 30, 0], ['#7a4c2a', 24, 0], ['#b47c48', 8, -5]]) {
+        pen.strokeStyle = color;
+        pen.lineWidth = width;
+        pen.beginPath();
+        pen.moveTo(x + shift, y - 318);
+        pen.lineTo(x + shift, y);
         pen.stroke();
       }
     });

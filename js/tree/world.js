@@ -18,7 +18,7 @@ export class World {
     this.bands = {};
     this.moving = [];
     this.floor = { x: 0, y: 0, half: 1e6, still: true, floor: true };
-    this.level.ornaments.concat(this.level.limbs, this.level.gifts).forEach(item => {
+    this.level.ornaments.concat(this.level.limbs, this.level.gifts, this.level.shelves, this.level.seesaws, this.level.biscuits).forEach(item => {
       item.angle = item.turning = 0;
       const band = Math.floor(item.y / BAND);
       (this.bands[band] = this.bands[band] || []).push(item);
@@ -31,6 +31,10 @@ export class World {
       });
     });
     this.level.way.forEach((node, k) => { if (node.surface.on === undefined) node.surface.order = k; });
+    this.level.wheels.forEach(wheel => wheel.seats.forEach(seat => { seat.order = wheel.order; }));
+    this.movers = this.level.trains.concat(...this.level.wheels.map(wheel => wheel.seats));
+    this.breaking = [];                   // what cracks, is gone, or grows back
+    this.gust = 0;
     this.helper = null;
     this.falls = {};
     this.carry = null;
@@ -66,18 +70,27 @@ export class World {
     const found = y > -200 ? [this.floor] : [];
     for (let k = band - 1; k <= band + 1; k++) {
       const list = this.bands[k];
-      if (list) for (const item of list) if (Math.abs(item.x - x) < item.half + 190) found.push(item);
+      if (list) for (const item of list) if (!item.gone && Math.abs(item.x - x) < item.half + 190) found.push(item);
     }
+    for (const item of this.movers) if (Math.abs(item.x - x) < item.half + 190 && Math.abs(item.y - y) < 200) found.push(item);
     if (this.helper) found.push(this.helper);
     return found;
   }
 
+  /** The wind at a place, if any. */
+  windAt(x, y) {
+    for (const wind of this.level.winds) if (x > wind.x0 && x < wind.x1 && y > wind.y0 && y < wind.y1) return wind;
+    return null;
+  }
+
   surfaceX(item) {
-    return item.still ? item.x : item.hookX + Math.sin(item.angle) * (item.thread + KINDS[item.type].top);
+    return item.still || item.moves ? item.x : item.hookX + Math.sin(item.angle) * (item.thread + KINDS[item.type].top);
   }
 
   surfaceY(item, x) {
     if (item.floor) return 0;
+    if (item.moves) return item.y;
+    if (item.seesaw) return item.y + Math.tan(item.tilt) * (x - item.x);
     if (item.still) {
       const t = (x - item.x) / item.half;
       return item.limb ? item.y + 7 + 14 * Math.pow(Math.min(1, Math.abs(t)), 6) : item.y;
@@ -108,29 +121,42 @@ export class World {
   happen(what, bubu, thing) {
     if (what === 'land') this.landed(thing);
     if (what === 'ride') { this.at = this.orderOf(thing); this.goal = this.level.way[this.at + 1]; }
+    if (what === 'bounce' && thing.seesaw) { thing.toss = 0; thing.snap = 0.5; }
     this.tell(what, thing, this);
   }
 
-  orderOf(garland) {
+  orderOf(ride) {
     const way = this.level.way;
-    for (let k = 0; k < way.length; k++) if (way[k].surface.garland === garland) return k;
+    for (let k = 0; k < way.length; k++) if (way[k].surface.ride === ride) return k;
     return this.at;
   }
 
   push(item, power) {
-    if (item.still) return;
+    if (item.still || item.moves) return;
     item.turning += power;
     if (this.moving.indexOf(item) < 0) this.moving.push(item);
   }
 
   landed(item) {
     const before = this.support;
-    if (before && before !== item && item.y - before.y > 330 && !this.carry) this.fell(before);
+    if (before && before !== item && item.y - before.y > (before.moves ? 560 : 330) && !this.carry) this.fell(before);
     this.support = item;
     if (item.order !== undefined && !item.floor) this.at = item.order;
     if (item.bubble) this.goal = item.next;
     else this.aim();
     this.push(item, clamp(this.bubu.vx / 2600 + (this.bubu.x - this.surfaceX(item)) / -900, -0.3, 0.3));
+    if (item.crumble && !item.crack) {
+      item.crack = item.crumble;
+      this.breaking.push(item);
+      this.tell('crack', item, this);
+    }
+    if (item.seesaw && !item.toss) {
+      item.side = this.bubu.x >= item.x ? 1 : -1;
+      item.toss = 0.62;
+      this.tell('seesaw', item, this);
+    }
+    if (item.train) item.goal = Math.abs(item.x - item.x0) < Math.abs(item.x - item.x1) ? item.x1 : item.x0;
+    if (item.train || item.type === 'seat') this.tell(item.train ? 'train' : 'wheel', item, this);
     if (item.type && KINDS[item.type]) this.star(item.id, item, item.x, item.y - 70);
     if (item.limb && item.lantern !== undefined && item.lantern !== this.kept.lantern) {
       const fresh = !item.lit;
@@ -163,6 +189,7 @@ export class World {
     const next = this.level.way[key + 1];
     if (this.falls[key] < 2 || !next || from.floor) return;
     const rise = from.y - next.y;
+    if (next.surface.type === 'biscuit') return;      // a bubble would only be in the way
     this.helper = { still: true, bubble: true, x: (from.x + next.x) / 2, y: from.y - Math.max(40, Math.min(210, rise / 2)), half: 88, order: undefined, next, born: this.time };
     this.tell('helper', this.helper, this);
   }
@@ -188,9 +215,88 @@ export class World {
     return this.goal;
   }
 
+  /** Where the next place of the way is now: things move, and a wheel has many seats. */
+  spot() {
+    const goal = this.goal, thing = goal.surface;
+    if (thing.wheel) {
+      // The seat that comes up from below.
+      return thing.seats.reduce((best, seat) => {
+        const low = seat.y - Math.abs(seat.x - thing.x) * 0.6;
+        return !best || low > best.low ? { low, x: seat.x, y: seat.y } : best;
+      }, null);
+    }
+    if (thing.moves) return { x: thing.x, y: thing.y };
+    return { x: thing.still || !thing.type ? goal.x : this.surfaceX(thing), y: goal.y };
+  }
+
+  /** Trains, wheels, see-saws, wind and all that breaks. */
+  machines(time) {
+    const bubu = this.bubu, level = this.level;
+    for (const wheel of level.wheels) {
+      wheel.turn += wheel.way * 0.5 * time;
+      for (const seat of wheel.seats) this.move(seat, wheel.x + Math.cos(seat.angle + wheel.turn) * wheel.radius, wheel.y + Math.sin(seat.angle + wheel.turn) * wheel.radius);
+    }
+    for (const train of level.trains) {
+      if (bubu.on === train) train.away = 0;
+      else if ((train.away += time) > 1.4) train.goal = Math.abs(bubu.x - train.x0) < Math.abs(bubu.x - train.x1) ? train.x0 : train.x1;
+      const left = train.goal - train.x, far = Math.abs(left);
+      if (far < 1) { train.speed = 0; continue; }
+      train.speed = Math.min(train.speed + 520 * time, 560, Math.sqrt(2 * 620 * far) + 12);
+      this.move(train, train.x + Math.sign(left) * Math.min(far, train.speed * time), train.y);
+    }
+    for (const item of level.seesaws) {
+      if (item.snap) item.snap = Math.max(0, item.snap - time);
+      const goal = item.snap ? -item.side * 0.16 : item.toss ? item.side * 0.16 : item.tilt < 0 ? -0.16 : 0.16;
+      item.tilt += (goal - item.tilt) * (1 - Math.exp(-time * (item.snap ? 40 : 13)));
+      if (item.toss) {
+        item.toss = Math.max(0, item.toss - time);
+        if (!item.toss) { if (bubu.on === item) bubu.throwUp(item); else item.snap = 0.5; }
+      }
+      if (bubu.on === item) bubu.y = this.surfaceY(item, bubu.x);
+    }
+    for (let k = this.breaking.length - 1; k >= 0; k--) {
+      const item = this.breaking[k];
+      if (item.crack > 0) {
+        item.crack -= time;
+        if (item.crack > 0) continue;
+        item.crack = -1;
+        item.gone = 2.6;
+        if (bubu.on === item) bubu.drop();
+        this.tell('crumble', item, this);
+      } else if (item.gone > 0) {
+        item.gone = Math.max(0, item.gone - time);
+        if (!item.gone) { item.grow = 0.4; }
+      } else {
+        item.grow = Math.max(0, item.grow - time);
+        if (!item.grow) { item.crack = 0; this.breaking.splice(k, 1); }
+      }
+    }
+    if (level.plan.sway) {
+      // A gust moves everything that hangs around her.
+      this.gust += time;
+      if (this.gust > level.plan.sway) {
+        this.gust = 0;
+        const way = Math.random() < 0.5 ? -1 : 1, band = Math.floor(bubu.y / BAND);
+        for (let k = band - 4; k <= band + 3; k++) for (const item of this.bands[k] || []) if (!item.still && Math.abs(item.x - bubu.x) < 1500) this.push(item, way * (0.45 + Math.random() * 0.35));
+        this.tell('gust', way, this);
+      }
+    }
+  }
+
+  /** Moves a thing, and Bubu with it when she stands on it. */
+  move(item, x, y) {
+    if (this.bubu.on === item) {
+      this.bubu.x += x - item.x;
+      this.bubu.y = y;
+    }
+    item.x = x;
+    item.y = y;
+  }
+
   update(time, ask) {
     this.time += time;
     const bubu = this.bubu;
+    this.machines(time);
     for (let k = this.moving.length - 1; k >= 0; k--) {
       const item = this.moving[k], before = this.surfaceX(item);
       item.turning += (-item.angle * SWING - item.turning * DAMP) * time;
@@ -208,9 +314,9 @@ export class World {
       bubu.step(time, ask);
       if (!bubu.on && !bubu.ride && bubu.vy > 0 && bubu.y - bubu.fallFrom > LOST) this.rescue();
     }
-    for (const garland of this.level.garlands) {
-      if (Math.abs(garland.points[20][1] - bubu.y) > 700) continue;
-      for (const star of garland.stars) if (Math.abs(star.x - bubu.x) < 100 && Math.abs(star.y - bubu.y + 80) < 130) this.star(star.id, null, star.x, star.y);
+    for (const ride of this.level.rides) {
+      if (Math.abs(ride.stars[2].y - bubu.y) > 700) continue;
+      for (const star of ride.stars) if (Math.abs(star.x - bubu.x) < 100 && Math.abs(star.y - bubu.y + 80) < 130) this.star(star.id, null, star.x, star.y);
     }
     for (const item of this.level.items) {
       if (!this.kept.items[item.name] && Math.abs(item.x - bubu.x) < 120 && Math.abs(item.y - bubu.y + 90) < 150) {
@@ -250,9 +356,8 @@ export class World {
 
   /** The spark floats towards the next place of the way, never far from Bubu. */
   guide(time) {
-    const spark = this.spark, bubu = this.bubu, next = this.target();
-    const nx = next.surface.still || !next.surface.type ? next.x : this.surfaceX(next.surface);
-    let dx = nx - bubu.x, dy = next.y - 175 - (bubu.y - 90);
+    const spark = this.spark, bubu = this.bubu, next = this.spot();
+    let dx = next.x - bubu.x, dy = next.y - 175 - (bubu.y - 90);
     const far = Math.hypot(dx, dy) || 1, reach = Math.min(far, 430);
     dx *= reach / far;
     dy *= reach / far;
