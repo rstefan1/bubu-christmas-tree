@@ -105,7 +105,7 @@ export class Scenery {
         const t = k / (bends * 10);
         points.push([-wide + wide * 2 * t, -up + Math.sin(t * bends * Math.PI) * 38 + Math.sin(t * 9 + r) * 24]);
       }
-      this.wire(points, '#10201d', 3.2, level.plan.bulbs, 158, 0.6, r);
+      this.wire(points, '#10201d', 3.2, level.plan.bulbs, 158, 0.6, r, undefined, r);
     }
 
     // Lit branches: one behind every hook, so that everything hangs from something.
@@ -242,7 +242,8 @@ export class Scenery {
     }
   }
 
-  wire(points, color, width, names, gap, size, seed, shine) {
+  /** `row`: the bulbs belong to a row of the tree. */
+  wire(points, color, width, names, gap, size, seed, shine, row) {
     let left = Infinity, right = -Infinity, top = Infinity, low = -Infinity;
     for (const [x, y] of points) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); low = Math.max(low, y); }
     this.addPaint(left - 12, top - 12, right + 12, low + 16, pen => {
@@ -264,7 +265,7 @@ export class Scenery {
       while (place <= far + long) {
         const t = (place - far) / long, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, name = names[(k + seed) % names.length];
         this.add('bulb-' + name, x, y, size, Math.sin(k * 2.3) * 0.1, false);
-        this.lamps.push({ x, y: y + 36 * size, name, size, phase: k * 1.9 + seed * 2.7 });
+        this.lamps.push({ x, y: y + 36 * size, name, size, row, phase: k * 1.9 + seed * 2.7 });
         place += gap;
         k++;
       }

@@ -26,6 +26,7 @@ export class View {
     this.blink = 3;
     this.jolly = 0;
     this.aurora = 0;            // seconds of northern lights left
+    this.figure = 0;            // seconds of the ladybird made of stars left
     this.grown = 0;             // how many trees made the spark bigger
     const lamps = {};
     for (const lamp of scenery.lamps) {
@@ -138,6 +139,11 @@ export class View {
     this.fly('squirrel', x, y - 90, { vx: way * 330, hop: 150, phase: 0, long: 5, flip: way < 0 });
   }
 
+  /** Falling stars. */
+  meteors() {
+    for (let k = 0; k < 16; k++) this.fly('guide', this.left + this.width * (0.2 + Math.random() * 1.1), this.top - 80 - Math.random() * 200, { vx: -520 - Math.random() * 260, vy: 430 + Math.random() * 160, age: -k * 0.28, long: 2.6, size: 0.24 + Math.random() * 0.2, trail: true });
+  }
+
   plane(x, y) {
     const way = x > this.x ? -1 : 1;
     this.fly('plane', x - way * 900, y - 260, { vx: way * 420, loop: 170, long: 6.5, flip: way < 0, trail: true });
@@ -154,6 +160,7 @@ export class View {
     this.top = Math.round((this.y - this.height / 2) * this.scale) / this.scale;
     gfx.begin(this.left, this.top, this.scale);
     this.room();
+    this.figure = Math.max(0, this.figure - time);
     if (this.aurora > 0) this.sky(time);
     const view = { x: this.left, y: this.top, width: this.width, height: this.height };
     this.scenery.draw(view, this.frame, 1, { x: clamp(this.vx * 0.45, -500, 500), y: clamp(this.vy * 0.45, -650, 650) });
@@ -161,6 +168,8 @@ export class View {
     this.lights();
     this.machines();
     this.things();
+    if (this.world.level.plan.dark) this.dark();
+    this.bright();
     this.drawBubu(time);
     this.particles(time);
     gfx.end();
@@ -232,9 +241,15 @@ export class View {
   }
 
   lights() {
+    const dark = this.world.level.plan.dark;
     const b0 = Math.floor((this.top - 90) / 300), b1 = Math.floor((this.top + this.height + 90) / 300);
     for (let band = b0; band <= b1; band++) for (const lamp of this.lamps[band] || []) {
       if (!this.seen(lamp.x, lamp.y, 100)) continue;
+      if (dark && lamp.row !== undefined) {
+        // The light runs along the wire from where Bubu lit it.
+        const since = this.world.lit[lamp.row];
+        if (since === undefined || (this.world.time - since) * 2600 < Math.abs(lamp.x - this.world.bubu.x)) continue;
+      }
       const beat = 0.62 + 0.24 * Math.sin(this.time * (lamp.name === 'warm' ? 1.1 : 2.4) + lamp.phase);
       this.gfx.glow(lamp.x, lamp.y, lamp.size > 0.8 ? 108 : 104, BULB_LIGHT[lamp.name], beat);
     }
@@ -243,6 +258,8 @@ export class View {
   things() {
     const world = this.world, level = world.level, stars = world.kept.stars, gfx = this.gfx;
     const shown = [];
+    this.waiting = [];          // stars to be taken: drawn over everything, they shine in the dark too
+    this.shining = [];          // what lights up its surroundings: [x, y, radius]
     for (let band = Math.floor((this.top - 80) / 300); band <= Math.floor((this.top + this.height + 460) / 300); band++) {
       for (const item of world.bands[band] || []) if (item.x > this.left - 460 && item.x < this.left + this.width + 460) shown.push(item);
     }
@@ -275,7 +292,7 @@ export class View {
       } else if (lit) gfx.glow(x - Math.sin(turn) * what.middle, y + what.middle, what.size * 2.15, LIGHTS[item.type], 0.50 + 0.07 * Math.sin(this.time * 1.3 + item.id));
       if (item.type === 'cabin') gfx.glow(x, y + 210, 230, WARM, 0.75 + 0.12 * Math.sin(this.time * 2.4));
       this.thread(item.hookX, item.hookY + 10, x, y + 3);
-      this.sprite(item.type, x, y, size, -turn);
+      this.sprite(what.on && lit ? item.type + '-on' : item.type, x, y, size, -turn);
       if (gate && !gate.done && gate.order[gate.next] === item) {
         // Rings of light go out from the bell that is wanted.
         const color = NOTES[gate.next % NOTES.length], beat = this.time * 0.9 % 1;
@@ -284,17 +301,13 @@ export class View {
       }
       if (item.bow === undefined) item.bow = item.id % 5 === 0;
       if (item.bow) this.sprite('bow', item.hookX, item.hookY + 4, 0.72, 0);
-      if (!lit) {
-        const up = item.y - 74 + Math.sin(this.time * 2.2 + item.id) * 5;
-        gfx.glow(x, up, 58, GOLD, 0.5);
-        this.sprite('star', x, up, 0.78, Math.sin(this.time * 1.6 + item.id) * 0.16);
-      }
+      if (!lit) this.waiting.push({ x, y: item.y - 74 + Math.sin(this.time * 2.2 + item.id) * 5, turn: Math.sin(this.time * 1.6 + item.id) * 0.16 });
+      else if (what.on) this.shining.push([x, y + what.middle, 430]);
     }
-    for (const ride of level.rides) for (const star of ride.stars) {
-      if (stars[star.id] || !this.seen(star.x, star.y, 80)) continue;
-      gfx.glow(star.x, star.y, 58, GOLD, 0.5);
-      this.sprite('star', star.x, star.y + Math.sin(this.time * 2.2 + star.x) * 5, 0.78, Math.sin(this.time * 1.6 + star.x) * 0.16);
-    }
+    for (const ride of level.rides) ride.stars.forEach((star, k) => {
+      if (stars[star.id] || !this.seen(star.x, star.y, 80) || (ride.kind === 'trail' && ride.list[k].gone)) return;
+      this.waiting.push({ x: star.x, y: star.y + Math.sin(this.time * 2.2 + star.x) * 5, turn: Math.sin(this.time * 1.6 + star.x) * 0.16 });
+    });
     for (const item of level.items) {
       if (world.kept.items[item.name] || !this.seen(item.x, item.y, 160)) continue;
       const y = item.y + Math.sin(this.time * 1.8) * 9;
@@ -307,6 +320,90 @@ export class View {
       gfx.glow(helper.x, y, 190, [0.6, 0.8, 1], 0.4 * born);
       this.sprite('bubble', helper.x, y, born, 0);
     }
+  }
+
+  /** What shines by itself: the stars that wait, steps of light, the star that goes ahead. */
+  bright() {
+    const gfx = this.gfx, level = this.world.level;
+    for (const trail of level.trails) {
+      for (const step of trail.list) {
+        if (step.gone || !this.seen(step.x, step.y, 200)) continue;
+        const size = step.grow ? 1 - step.grow / 0.4 : 1;
+        gfx.glow(step.x, step.y + 14, 170 * size, [0.6, 0.76, 1], 0.42 + 0.08 * Math.sin(this.time * 3 + step.x));
+        this.sprite('glim', step.x, step.y + Math.sin(this.time * 1.8 + step.x) * 2, size, 0);
+      }
+      const star = trail.star;
+      if (!this.seen(star.x, star.y, 420)) continue;
+      const beat = 1 + 0.06 * Math.sin(this.time * 3.1);
+      gfx.glow(star.x, star.y, 420, [0.75, 0.86, 1], 0.65);
+      gfx.glow(star.x, star.y + 150, 200, [0.8, 0.9, 1], 0.35);
+      this.sprite('guide', star.x, star.y, beat, Math.sin(this.time * 0.9) * 0.06);
+      if (Math.random() < 0.3 * this.effort) this.effects.push({ x: star.x + (Math.random() - 0.5) * 60, y: star.y + 30, vx: 0, vy: 60, age: 0, long: 1.2, color: [0.8, 0.88, 1], size: 12, fall: 30 });
+    }
+    for (const one of this.waiting) {
+      gfx.glow(one.x, one.y, 58, GOLD, 0.5);
+      this.sprite('star', one.x, one.y, 0.78, one.turn);
+    }
+    if (this.figure > 0) this.ladybird();
+  }
+
+  /** Night over the tree: a small dark picture with soft holes where something shines, drawn large. */
+  dark() {
+    const world = this.world, wide = 160, tall = Math.max(8, Math.round(wide * this.height / this.width)), k = wide / this.width;
+    if (!this.night || this.night.height !== tall) {
+      if (this.night) this.gfx.free(this.night.texture);
+      const canvas = document.createElement('canvas');
+      canvas.width = wide;
+      canvas.height = tall;
+      this.night = { canvas, height: tall, pen: canvas.getContext('2d'), texture: this.gfx.texture(canvas) };
+      this.hole = this.hole || softHole();
+    }
+    const { pen, canvas, texture } = this.night, hole = this.hole;
+    pen.globalCompositeOperation = 'copy';
+    pen.globalAlpha = 1;
+    pen.fillStyle = 'rgba(5,8,32,.80)';
+    pen.fillRect(0, 0, wide, tall);
+    pen.globalCompositeOperation = 'destination-out';
+    const light = (x, y, radius, strong) => {
+      if (!this.seen(x, y, radius)) return;
+      pen.globalAlpha = Math.min(1, strong);
+      pen.drawImage(hole, (x - radius - this.left) * k, (y - radius - this.top) * k, radius * 2 * k, radius * 2 * k);
+    };
+    const plan = world.level.plan;
+    for (let row = 0; row < plan.rows; row++) {
+      if (world.lit[row] === undefined) continue;
+      // A lit row shines from its ornaments up to its wire.
+      const middle = -(plan.first + plan.step * row + 130), high = 660;
+      if (middle + high < this.top || middle - high > this.top + this.height) continue;
+      pen.globalAlpha = 0.80 * Math.min(1, (world.time - world.lit[row]) / 1.4);
+      pen.drawImage(hole, 32, 0, 1, 64, 0, (middle - high - this.top) * k, wide, high * 2 * k);
+    }
+    light(world.bubu.x, world.bubu.y - 70, 470, 0.95);
+    light(world.spark.x, world.spark.y, 300 + 14 * (this.grown || 0), 0.9);
+    for (const [x, y, radius] of this.shining) light(x, y, radius, 0.92);
+    for (const one of this.waiting) light(one.x, one.y, 105, 0.5);
+    for (const trail of world.level.trails) {
+      light(trail.star.x, trail.star.y + 60, 460, 0.9);
+      for (const step of trail.list) if (!step.gone) light(step.x, step.y, 240, 0.7);
+    }
+    for (const item of world.level.items) if (!world.kept.items[item.name]) light(item.x, item.y, 300, 0.9);
+    for (const limb of world.level.limbs) if (limb.lantern !== undefined && (limb.lantern <= world.kept.lantern || limb.lit)) light(limb.x - 139, limb.y - 150, 460, 0.9);
+    light(world.level.crown.x, world.level.crown.y - 196, 560, 1);
+    if (world.kept.done) light(0, world.level.tip + 235, 900, 1);
+    this.gfx.refresh(texture, canvas);
+    this.gfx.draw(texture, 0, 0, wide, tall, 1 / k, 0, 0, 1 / k, this.left, this.top, 1);
+  }
+
+  /** The surprise of the dark tree: a ladybird drawn with stars. */
+  ladybird() {
+    const strong = Math.min(1, this.figure / 1.5, (11 - this.figure) / 1.5), size = Math.min(this.height * 0.30, this.width * 0.32), x = this.left + this.width / 2, y = this.top + this.height * 0.42;
+    LADYBIRD.forEach((line, n) => line.forEach(([px, py], k) => {
+      const shown = clamp((11 - this.figure) * 3 - n * 0.7 - k * 0.12, 0, 1) * strong;
+      if (!shown) return;
+      this.gfx.glow(x + px * size, y + py * size, 24 + 5 * Math.sin(this.time * 4 + k * 2 + n), [1, 0.92, 0.7], shown);
+      const next = line[k + 1];
+      if (next) for (let j = 1; j < 6; j++) this.gfx.glow(x + mix(px, next[0], j / 6) * size, y + mix(py, next[1], j / 6) * size, 7, [0.7, 0.82, 1], shown * 0.8);
+    }));
   }
 
   lantern(limb) {
@@ -419,6 +516,24 @@ export class View {
       if (star.t >= 1) { this.flying.splice(k, 1); star.done(); }
     }
   }
+}
+
+const ring = (x, y, rx, ry, from, to, count) => Array.from({ length: count }, (none, k) => {
+  const a = (from + (to - from) * k / (count - 1)) * Math.PI;
+  return [x + Math.cos(a) * rx, y + Math.sin(a) * ry];
+});
+const LADYBIRD = [ring(-0.12, 0, 0.72, 0.62, 0, 2, 17), [[-0.12, -0.62], [-0.14, 0.62]], ring(0.72, 0.02, 0.28, 0.34, -0.75, 0.75, 9), ring(-0.46, -0.24, 0.13, 0.13, 0, 2, 6), ring(-0.48, 0.24, 0.13, 0.13, 0, 2, 6),
+  ring(0.20, -0.24, 0.13, 0.13, 0, 2, 6), ring(0.20, 0.24, 0.13, 0.13, 0, 2, 6), [[0.78, -0.30], [0.92, -0.52], [1.08, -0.58]], [[0.90, -0.24], [1.10, -0.40], [1.24, -0.40]]];
+
+/** A round hole that fades towards its edge. */
+function softHole() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const pen = canvas.getContext('2d'), fade = pen.createRadialGradient(32, 32, 0, 32, 32, 32);
+  for (const [place, strong] of [[0, 1], [0.35, 0.86], [0.7, 0.34], [1, 0]]) fade.addColorStop(place, 'rgba(0,0,0,' + strong + ')');
+  pen.fillStyle = fade;
+  pen.fillRect(0, 0, 64, 64);
+  return canvas;
 }
 
 /** Small pictures made here: the thread and the shadow under Bubu. */

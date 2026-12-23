@@ -3,7 +3,7 @@
 // The tree has rows of ornaments, very long at its foot and short near the top. From every row
 // something leads to the next one, in turn: a lift under a thick branch (a bouncing globe, a wind that
 // blows upwards, a house with a light, a see-saw) or two ornaments like stairs (or a wheel with seats).
-// Some rows are crossed in a special way: on a garland, with the wind, over biscuits, by train, ringing bells.
+// Some rows are crossed in a special way: on a garland, with the wind, over biscuits, by train, ringing bells, behind a star.
 // A gate (a tune to ring) keeps the way closed: `held` ornaments show up only when it opens.
 // The main way crosses the rows from one side to the other; the rest is for those who like to explore.
 //
@@ -20,7 +20,7 @@ export function growLevel(plan) {
   const height = plan.first + plan.step * (plan.rows - 1);
   const half = up => plan.top + (plan.base - plan.top) * Math.pow(clamp(1 - up / height, 0, 1), plan.slope);
   const level = { plan, height, half, ornaments: [], limbs: [], garlands: [], gifts: [], items: [], way: [], crown: null,
-    winds: [], wheels: [], trains: [], seesaws: [], biscuits: [], shelves: [], rides: [], gates: [], decor: [] };
+    winds: [], wheels: [], trains: [], seesaws: [], biscuits: [], shelves: [], rides: [], gates: [], decor: [], trails: [] };
   let last = '';
 
   function kind() {
@@ -99,6 +99,18 @@ export function growLevel(plan) {
       level.gates.push(ride);
       ride.order.forEach(item => step(item));
       for (const share of [0.17, 0.83]) level.decor.push({ name: 'angel', x: first + (last - first) * share, y: -(up + 455), row });
+    } else if (kind === 'trail') {
+      // Steps of light: each shows up only when the star has come above it.
+      const first = at + way * (came === 'bounce' ? 640 : 460), last = leave - way * 400, count = Math.max(2, Math.round(Math.abs(last - first) / 400));
+      ride.list = [];
+      for (let k = 0; k <= count; k++) {
+        const one = { type: 'glim', x: first + (last - first) * k / count, y: -up - [0, 96, 20, 130, 60][k % 5], half: 88, still: true, gone: k ? Infinity : 0, trail: ride, place: k };
+        ride.list.push(one);
+        ride.stars.push({ x: one.x, y: one.y - 104 });
+        step(one);
+      }
+      Object.assign(ride, { next: 0, star: { x: first, y: ride.list[0].y - 270 }, end: { x: leave, y: -up - 270 } });
+      level.trails.push(ride);
     }
   }
 

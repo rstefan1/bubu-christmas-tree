@@ -19,7 +19,7 @@ export class World {
     this.bands = {};
     this.moving = [];
     this.floor = { x: 0, y: 0, half: 1e6, still: true, floor: true };
-    this.level.ornaments.concat(this.level.limbs, this.level.gifts, this.level.shelves, this.level.seesaws, this.level.biscuits).forEach(item => {
+    this.level.ornaments.concat(this.level.limbs, this.level.gifts, this.level.shelves, this.level.seesaws, this.level.biscuits, ...this.level.trails.map(trail => trail.list)).forEach(item => {
       item.angle = item.turning = 0;
       const band = Math.floor(item.y / BAND);
       (this.bands[band] = this.bands[band] || []).push(item);
@@ -33,6 +33,8 @@ export class World {
     });
     this.level.way.forEach((node, k) => { if (node.surface.on === undefined) node.surface.order = k; });
     this.level.gates.forEach(gate => { if (kept.done || gate.row < this.litRow()) this.open(gate, true); });
+    this.lit = {};                        // rows of the dark tree that shine, and since when
+    for (let row = 0; row < plan.rows; row++) if (plan.dark && (kept.done || row < this.litRow())) this.lit[row] = -9;
     this.level.wheels.forEach(wheel => wheel.seats.forEach(seat => { seat.order = wheel.order; }));
     this.movers = this.level.trains.concat(...this.level.wheels.map(wheel => wheel.seats));
     this.gust = 0;
@@ -72,6 +74,13 @@ export class World {
   }
 
   // ---- gates --------------------------------------------------------------------------------
+
+  /** In the dark tree a whole row begins to shine. */
+  lightRow(row) {
+    if (!this.level.plan.dark || row === undefined || this.lit[row] !== undefined) return;
+    this.lit[row] = this.time;
+    this.tell('row', row, this);
+  }
 
   /** What waited for a gate appears. `before`: it was opened in an earlier visit. */
   open(gate, before) {
@@ -188,6 +197,8 @@ export class World {
     this.support = item;
     if (item.order !== undefined && !item.floor) this.at = item.order;
     if (item.note) this.ring(item);
+    if (item.leave || item.limb) this.lightRow(item.row);
+    if (item.trail) item.trail.next = Math.max(item.trail.next, item.place + 1);
     if (item.bubble) this.goal = item.next;
     else this.aim();
     this.goal = this.held(this.goal);
@@ -300,6 +311,17 @@ export class World {
         if (!item.toss) { if (bubu.on === item) bubu.throwUp(item); else item.snap = 0.5; }
       }
       if (bubu.on === item) bubu.y = this.surfaceY(item, bubu.x);
+    }
+    for (const trail of level.trails) {
+      // The star goes to the next place and waits there; under it a step begins to shine.
+      const step = trail.list[trail.next], to = step ? { x: step.x, y: step.y - 270 } : trail.end, star = trail.star;
+      const dx = to.x - star.x, dy = to.y - star.y, far = Math.hypot(dx, dy);
+      if (far > 1) {
+        const part = Math.min(1, Math.max(90, Math.min(760, far * 3.4)) * time / far);
+        star.x += dx * part;
+        star.y += dy * part;
+      }
+      if (step && step.gone && far < 40) { step.gone = 0; step.grow = 0.4; this.breaking.push(step); }
     }
     for (let k = this.breaking.length - 1; k >= 0; k--) {
       const item = this.breaking[k];

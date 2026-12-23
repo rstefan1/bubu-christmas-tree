@@ -111,6 +111,15 @@ class GlGfx {
     this.send(texture, source);
   }
 
+  /** New pixels for a texture of the same size; for small ones that change with every picture. */
+  refresh(texture, source) {
+    const gl = this.gl;
+    if (this.current) this.flush();
+    gl.bindTexture(gl.TEXTURE_2D, texture.id);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    this.current = null;
+  }
+
   free(texture) {
     this.gl.deleteTexture(texture.id);
     const place = this.textures.indexOf(texture);
@@ -197,6 +206,8 @@ class PlainGfx {
   update(texture, source) {
     texture.source = source;
   }
+
+  refresh() { /* the canvas itself is drawn */ }
 
   free(texture) {
     if (texture.source && texture.source.getContext) texture.source.width = texture.source.height = 0;

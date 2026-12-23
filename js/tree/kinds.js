@@ -46,6 +46,14 @@ export const KINDS = {
   pearl: { top: 66, half: 96, size: 140, middle: 193, name: 'Globul de sidef' },
   harp: { top: 66, half: 84, size: 130, middle: 145, bounce: true, name: 'Harpa' },
   sash: { top: 12, half: 136, size: 140, middle: 45, name: 'Drumul de mătase' },
+  // The dark tree; `on`: there is a second picture, for when it shines
+  'lamp-red': { top: 34, half: 62, size: 130, middle: 175, on: true, name: 'Becul roșu' },
+  'lamp-amber': { top: 34, half: 62, size: 130, middle: 175, on: true, name: 'Becul galben' },
+  'lamp-green': { top: 34, half: 62, size: 130, middle: 175, on: true, name: 'Becul verde' },
+  'lamp-blue': { top: 34, half: 62, size: 130, middle: 175, on: true, name: 'Becul albastru' },
+  paperstar: { top: 60, half: 72, size: 130, middle: 175, on: true, name: 'Steaua de hârtie' },
+  moon: { top: 180, half: 84, size: 130, middle: 205, on: true, name: 'Luna de hârtie' },
+  beacon: { top: 31, half: 80, size: 130, middle: 145, on: true, bounce: true, name: 'Lampionul' },
 };
 
 /** Tones of the light around a touched ornament. */
@@ -56,4 +64,5 @@ export const LIGHTS = {
   heart: [1, 0.68, 0.36], cookie: [1, 0.72, 0.4], man: [1, 0.7, 0.4], cane: [1, 0.56, 0.5], candy: [1, 0.5, 0.46], mint: [0.5, 1, 0.66], cabin: [1, 0.76, 0.36], 'cabin-dark': [0.8, 0.7, 1],
   horse: [1, 0.76, 0.42], drum: [1, 0.6, 0.45], spinner: [1, 0.8, 0.4], cube: [1, 0.82, 0.4], soldier: [1, 0.6, 0.5], musicbox: [1, 0.8, 0.5],
   goldbell: [1, 0.78, 0.36], silverbell: [0.75, 0.86, 1], whitebell: [1, 0.92, 0.76], chime: [1, 0.8, 0.4], trio: [1, 0.8, 0.45], whitebow: [0.9, 0.93, 1], pearl: [1, 0.9, 0.75], harp: [1, 0.8, 0.4], sash: [0.95, 0.95, 1],
+  'lamp-red': [1, 0.36, 0.28], 'lamp-amber': [1, 0.72, 0.3], 'lamp-green': [0.36, 1, 0.6], 'lamp-blue': [0.36, 0.68, 1], paperstar: [1, 0.82, 0.5], moon: [1, 0.82, 0.5], beacon: [1, 0.7, 0.34],
 };

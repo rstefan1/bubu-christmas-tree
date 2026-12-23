@@ -1,6 +1,6 @@
 // The whole tree seen from far away: on the title, at the beginning and at the end.
 import { clamp } from '../core/random.js';
-import { LIGHTS } from './kinds.js';
+import { KINDS, LIGHTS } from './kinds.js';
 
 export class Far {
   constructor(gfx, world, scenery, art) {
@@ -40,7 +40,7 @@ export class Far {
     for (const item of level.ornaments) {
       const x = px(item.hookX), y = py(item.hookY + item.thread);
       if (stars[item.id]) gfx.glow(x, y + 190 * s, 620 * s, LIGHTS[item.type], 0.34 + 0.12 * Math.sin(this.time * 1.4 + item.id));
-      this.sprite(item.type, x, y, s);
+      this.sprite(KINDS[item.type].on && (stars[item.id] || this.star > 0.5) ? item.type + '-on' : item.type, x, y, s);
     }
     for (const garland of level.garlands) for (let i = 2; i < 40; i += 3) gfx.glow(px(garland.points[i][0]), py(garland.points[i][1]), 300 * s, [[1, 0.4, 0.3], [1, 0.75, 0.3], [0.4, 0.9, 0.6], [0.4, 0.7, 1]][i % 4], 0.6 + 0.3 * Math.sin(this.time * 2.4 + i));
     if (this.star > 0.01) gfx.glow(tx, ty, height * (0.20 + 0.012 * Math.sin(this.time * 2)), [1, 0.86, 0.5], this.star);

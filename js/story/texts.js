@@ -78,4 +78,20 @@ export const STORIES = {
     ],
     names: { sheep: 'Oița', glory: 'Lumina', manger: 'Ieslea' },
   },
+  6: {
+    title: 'Magii pornesc la drum',
+    things: ['star', 'jerusalem', 'book'],
+    steps: [
+      { needs: 'star', ask: 'Ce au văzut magii pe cer?', scenes: [
+        { picture: 1, text: 'Magii au văzut la Răsărit steaua Lui.', from: 'Matei 2, 1-2' }] },
+      { needs: 'jerusalem', ask: 'În ce cetate au ajuns întâi?', scenes: [
+        { picture: 2, text: 'Au venit la Ierusalim și au întrebat:', from: 'Matei 2, 1-2' },
+        { picture: 2, text: '„Unde este regele Cel ce S-a născut?”', from: 'Matei 2, 2' }] },
+      { needs: 'book', ask: 'Unde era scris locul Nașterii?', scenes: [
+        { picture: 3, text: 'Proorocul scrisese: în Betleemul Iudeii.', from: 'Matei 2, 5-6' },
+        { picture: 4, text: 'Magii au plecat, iar steaua mergea înaintea lor.', from: 'Matei 2, 9' },
+        { picture: 4, text: 'Când au văzut steaua, s-au bucurat foarte mult.', from: 'Matei 2, 10' }] },
+    ],
+    names: { star: 'Steaua', jerusalem: 'Ierusalimul', book: 'Cartea proorocului' },
+  },
 };

@@ -148,6 +148,8 @@ const surprises = {
   dance: thing => { game.view.dance(thing.x, thing.y); surprise('dance', 'O surpriză: omuleții dansează!'); },
   plane: thing => { game.view.plane(thing.x, thing.y); surprise('plane', 'O surpriză: un avion de lemn!'); },
   doves: thing => { game.view.birds(thing.x, thing.y - 60); sound.effect('birds'); surprise('doves', 'O surpriză: porumbei albi!'); },
+  meteors: () => { game.view.meteors(); surprise('meteors', 'O surpriză: stele căzătoare!'); },
+  figure: () => { game.view.figure = 11; surprise('figure', 'O surpriză: o buburuză din stele!'); },
   carillon: thing => { game.world.swing(thing.x, thing.y); surprise('carillon', 'O surpriză: toți clopoții sună!', 'carillon'); },
   musicbox: thing => { game.view.burst(thing.x, thing.y, 40, [1, 0.8, 0.5], 420, 18); surprise('musicbox', 'O surpriză: cutia cântă!', 'tune'); },
 };
@@ -187,7 +189,7 @@ function listen(what, thing, world) {
     view.jolly = 1.6;
     for (const item of thing.opens) view.burst(item.x, item.y, 26, [0.9, 0.95, 1], 340, 16);
     advise('sash');
-  }
+  } else if (what === 'row') { if (thing > 0) advise('row'); }
   else if (what === 'helper') sound.effect(what);
   else if (what === 'bounce') { view.burst(bubu.x, bubu.y, 14, [0.5, 0.75, 1], 300, 14); }
   else if (what === 'ride') { if (!thing.draft) sound.effect('ride'); }
@@ -223,13 +225,13 @@ function hint(world, thing) {
   if (thing.type && /^gift/.test(thing.type)) advise('gift');
   if (thing.crumble) advise('crumble');
   if (thing.leave && plan.lift === 'draft') advise('draft');
-  if (next.type === 'cabin') advise('cabin');
   if (next.ride && next.ride.kind === 'wind') advise('wind');
   if (next.train) advise('train');
   if (next.wheel) advise('wheel');
   if (next.seesaw) advise('seesaw');
   if (next.note) advise('melody');
-  if (next.type === 'harp') advise('harp');
+  if (next.type === plan.lift) advise(plan.lift);
+  if (next.trail) advise('trail');
   if (plan.id > 1 || game.hints > 5) return;
   const tell = (order, text) => { if (game.hints === order) { game.hints++; ui.caption(text, 4.5); } };
   if (thing.type && KINDS[thing.type] && world.count > 5) tell(1, $('jump').hidden ? 'Ține apăsat Space ca să planezi.' : 'Ține apăsat butonul ca să planezi.');
@@ -427,7 +429,7 @@ function resume() {
 function album(back) {
   const list = make('div.album');
   const add = (name, label, found) => {
-    const box = make('div' + (found ? '' : '.hidden'), [ui.picture(name), make('span', found ? label : '?')]);
+    const box = make('div' + (found ? '' : '.hidden'), [ui.picture(KINDS[name] && KINDS[name].on ? name + '-on' : name), make('span', found ? label : '?')]);
     list.appendChild(box);
   };
   for (const name of plan.album) add(name, KINDS[name].name, save.data.album[name]);

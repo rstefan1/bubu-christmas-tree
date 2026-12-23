@@ -241,9 +241,36 @@ export const glorySong = song(0.27, 4, [gA, gA, gA, gE, gFm, bD, gE, gA, gAm, gE
     if (part === 0 && bar % 2 === 0) for (const tone of chord) audio.strings(tone, when, 8 * 0.27, 0.6);
   }, 1);
 
+// ---- the dark tree ------------------------------------------------------------------------------
+
+// Stars that light up one by one, in E minor.
+const nEm = [52, 59, 67], nC = [48, 55, 64], nG = [43, 59, 62], nD = [50, 57, 66], nAm = [45, 60, 64];
+export const lampsSong = song(0.29, 8, [nEm, nC, nG, nD, nAm, nEm, nC, nD, nEm, nC, nG, nD, nAm, nC, nD, nEm], [
+  [71, 3], [76, 1], [79, 4], [78, 2], [76, 2], [72, 4], [74, 3], [79, 1], [83, 4], [81, 2], [78, 2], [74, 4], [72, 2], [76, 2], [81, 4], [79, 2], [78, 1], [76, 1], [71, 4], [72, 2], [76, 2], [79, 2], [76, 2], [78, 6], [0, 2],
+  [71, 3], [76, 1], [79, 4], [84, 2], [83, 1], [79, 1], [76, 4], [83, 3], [81, 1], [79, 4], [81, 2], [86, 2], [81, 4], [84, 2], [81, 2], [76, 4], [79, 2], [76, 2], [72, 4], [74, 2], [78, 2], [81, 2], [78, 2], [76, 6], [0, 2]],
+(audio, note, when, long) => { audio.box(note, when, 0.46, audio.music); audio.flute(note - 12, when, long, 0.4); },
+(audio, chord, part, bar, when, sings) => {
+  if (part === 0) for (const tone of chord) audio.strings(tone + 12, when, 8 * 0.29, 0.6);
+  if (part === 0) audio.harp(chord[0], when, 0.6, audio.music);
+  if (part === 2 || part === 4 || part === 6) audio.harp(chord[(part / 2) % 3] + 12, when, 0.26, audio.music);
+  if (!sings && (part === 3 || part === 7)) audio.box(chord[(part + bar) % 3] + 24, when, 0.24, audio.music);
+});
+
+// "Steaua sus răsare", after Ioan D. Chirescu.
+const STAR = [[69, 1], [69, 1], [69, 1], [69, 1], [68, 1], [71, 1], [66, 1], [69, 1], [68, 1], [66, 1], [64, 1], [64, 1], [66, 1], [68, 1], [71, 2], [69, 2], [68, 1], [71, 1], [69, 1], [68, 1], [64, 1], [66, 1], [68, 1], [69, 2], [69, 2], [0, 3]];
+const STAR_CHORDS = [gA, bD, gE, gE, gA, gE, gE, gA];
+export const starSong = song(0.33, 4, STAR_CHORDS.concat(STAR_CHORDS, STAR_CHORDS), STAR.concat(higher(STAR, 12), STAR),
+  (audio, note, when, long) => { audio.flute(note, when, long, 0.6); audio.box(note < 78 ? note + 12 : note, when, 0.3, audio.music); },
+  (audio, chord, part, bar, when) => {
+    if (part === 0) for (const tone of chord) audio.strings(tone, when, 4 * 0.33, 0.8);
+    if (part === 0) audio.harp(chord[0], when, 0.6, audio.music);
+    if (part) audio.harp(chord[part % 3] + 12, when, 0.24, audio.music);
+  }, 1);
+
 /** Every tree has its own tune and its own carol. */
 export const SONGS = {
   house: chain(houseSong, lordSong), forest: chain(forestSong, downSong), kitchen: chain(kitchenSong, feastSong), workshop: chain(workshopSong, todaySong),
   bells: chain(bellsSong, glorySong),
+  lamps: chain(lampsSong, starSong),
   story: storySong, nativity: chain(newsSong, nativitySong),
 };
