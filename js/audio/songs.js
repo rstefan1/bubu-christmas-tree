@@ -372,6 +372,15 @@ export const walkSong = song(0.25, 4, [oG, oG, oG, oG, oD, oG, oD, oG, oAm, oG, 
     if (part === 2) { audio.pluck(chord[1], when, 0.4); audio.pluck(chord[2], when, 0.4); }
   });
 
+// The same carol when the star burns again: with bells and all the strings.
+export const grandSong = song(0.34, 4, [G, G, Am, G, D, G, Am, G, D, G, Am, Em, G, D, D, G, G, Am, Em, G, D, D, G, G],
+  [[0, 2]].concat(NEWS, NEWS.slice(0, -1), [[69, 4]], NEWS_END, [[71, 4]], NEWS_END, [[67, 4], [0, 4]]),
+  (audio, note, when, long) => { audio.bell(note + 12, when, 0.17, audio.music); audio.strings(note + 12, when, long, 0.9); audio.box(note + 12, when, 0.3, audio.music); },
+  (audio, chord, part, bar, when) => {
+    if (part === 0) { for (const tone of chord) audio.strings(tone, when, 4 * 0.34, 0.8); audio.harp(chord[0] - 12, when, 0.8, audio.music); }
+    else audio.harp(chord[part % 3] + 12, when, 0.28, audio.music);
+  }, 1);
+
 /** Every tree has its own tune and its own carol. */
 export const SONGS = {
   house: chain(houseSong, lordSong), forest: chain(forestSong, downSong), kitchen: chain(kitchenSong, feastSong), workshop: chain(workshopSong, todaySong),
@@ -381,5 +390,6 @@ export const SONGS = {
   linen: chain(linenSong, leavingSong),
   orchard: chain(orchardSong, gateSong),
   great: chain(greatSong, walkSong),
+  grand: chain(grandSong, greatSong),
   story: storySong, nativity: chain(newsSong, nativitySong),
 };
