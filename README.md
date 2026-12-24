@@ -38,6 +38,7 @@ Little stars never hold anybody back; they and the finished trees bring ornament
 
     python3 tests/run.py            # two bots climb every tree; looks for crowded or unreachable ornaments
     python3 tests/play.py           # keys, fingers, pause, saved progress, the end of the game; add `firefox` for the other browser
+    python3 tests/pace.py           # the picture gets lighter when the game is slow, and sharp again after
     python3 tests/shots.py <folder> 2 # pictures of every screen of the second tree, on four devices
 
 ## Thanks

@@ -7,6 +7,7 @@ import { SONGS } from './audio/songs.js';
 import { part, picture } from './core/assets.js';
 import { createGfx } from './core/gfx.js';
 import { Input } from './core/input.js';
+import { Pace } from './core/pace.js';
 import { save } from './core/save.js';
 import { tellStory } from './story/globe.js';
 import { orderStory } from './story/order.js';
@@ -30,7 +31,17 @@ const canvas = $('game'), sound = new Audio();
 let plan = null, kept = null;         // the tree she is in, and what was done in it
 const gfx = createGfx(canvas, query.has('plain'));
 const input = new Input($('pad'), $('jump'));
-const game = { mode: 'loading', world: null, view: null, far: null, slow: 0, quality: 1 };
+const game = { mode: 'loading', world: null, view: null, far: null };
+
+/** What a slow device draws: fewer pixels and fewer sparks. */
+const pace = new Pace(2);
+const detail = () => [
+  { sharp: 1, effort: 1 },
+  { sharp: 0.72, effort: 0.6 },
+  { sharp: 0.5, effort: 0 }
+][pace.level];
+/** The least pixels: a laptop shows large ones, so it keeps more of them than a phone. */
+const LEAST = matchMedia('(pointer: coarse)').matches ? 0 : 640000;
 let art = null, sheets = null, bubu = null, last = 0;
 
 sound.on = save.data.sound !== false;
@@ -83,7 +94,7 @@ async function openTree(id) {
   save.data.tree = id;
   game.told = {};
   buildTree();
-  game.view.effort = game.quality < 0.6 ? 0 : game.quality < 1 ? 0.6 : 1;
+  game.view.effort = detail().effort;
   game.view.grown = TREES.filter(tree => save.tree(tree.id).done).length;
   resize();
 }
@@ -107,7 +118,8 @@ function resize() {
   if (game.far && (game.mode === 'title' || game.mode === 'end')) game.far.aside = width > height ? 0.72 : 0.5;
   document.documentElement.style.setProperty('--text', Math.max(13, Math.min(26, small / 27 + 3)).toFixed(1) + 'px');
   // No more than 1080 lines: the pictures have no more detail than that.
-  const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.max(1, 1080 / Math.min(height, width * 1.4))) * game.quality;
+  const whole = Math.min(window.devicePixelRatio || 1, 2, Math.max(1, 1080 / Math.min(height, width * 1.4)));
+  const ratio = whole * Math.max(detail().sharp, Math.min(1, Math.sqrt(LEAST / (width * height)) / whole));
   gfx.resize(Math.round(width * ratio), Math.round(height * ratio));
   game.ratio = ratio;
   if (game.view) {
@@ -136,7 +148,7 @@ document.addEventListener('visibilitychange', () => {
   sound.hush(document.hidden);
   if (document.hidden) { save.write(); if (game.mode === 'play') pause(); }
   last = 0;
-  game.skip = 40;
+  pace.rest(4);
 });
 document.addEventListener('contextmenu', event => event.preventDefault());
 document.addEventListener('gesturestart', event => event.preventDefault());
@@ -431,7 +443,7 @@ async function play(first) {
   ui.close();
   await ui.curtain(false);
   sound.play(SONGS[plan.song]);
-  if (game.quality && !game.view.width) resize();
+  if (!game.view.width) resize();
   game.world.home();
   game.view.resize(canvas.width, canvas.height);
   game.shown = game.world.count;
@@ -441,7 +453,7 @@ async function play(first) {
   input.release();
   input.enabled = true;
   game.mode = 'play';
-  game.skip = 40;
+  pace.rest(1);
   await wait(0.1);
   ui.curtain(true);
   teach();
@@ -633,24 +645,23 @@ const meter = query.has('perf') ? document.body.appendChild(make('pre')) : null;
 if (meter) meter.style.cssText = 'position:absolute;right:8px;bottom:0;font:14px monospace;color:#fff;background:#000a;padding:4px;pointer-events:none';
 const times = [];
 
-/** Slow devices get fewer pixels: the time of the last hundred pictures decides. */
-function watch(frame, work) {
-  if (game.skip > 0) { game.skip--; return; }
+/** For `?perf`: the speed of the last hundred pictures. */
+function show(frame, work) {
   times.push(frame);
   game.work = (game.work || work) * 0.95 + work * 0.05;
   if (times.length < 100) return;
   times.sort((a, b) => a - b);
   const usual = times[50], slow = times[85];
-  if (meter) meter.textContent = gfx.kind + ' ' + canvas.width + 'x' + canvas.height + '\n' + (1000 / usual).toFixed(0) + ' fps, slow ' + slow.toFixed(0) + ' ms, js ' + game.work.toFixed(1) + ' ms';
+  meter.textContent = gfx.kind + ' ' + canvas.width + 'x' + canvas.height + '\n' + (1000 / usual).toFixed(0) + ' fps, slow ' + slow.toFixed(0) + ' ms, js ' + game.work.toFixed(1) + ' ms';
   times.length = 0;
-  if (usual > 24 && game.quality > 0.5 && game.mode === 'play') {
-    game.quality = game.quality > 0.8 ? 0.72 : 0.5;
-    game.view.effort = game.quality < 0.6 ? 0 : 0.6;
-    $('shade').hidden = game.quality < 0.6;
-    try { localStorage.setItem('bubu-christmas-tree:quality', JSON.stringify([game.quality, Date.now()])); } catch (error) { /* only this time then */ }
-    resize();
-    game.skip = 60;
-  }
+}
+
+/** Slow devices draw less, until they are fast again. */
+function watch(seconds) {
+  if (game.mode !== 'play' || !pace.measure(seconds)) return;
+  game.view.effort = detail().effort;
+  $('shade').hidden = !detail().effort;
+  resize();
 }
 
 function tick(now) {
@@ -670,18 +681,17 @@ function tick(now) {
     if (plan.build) showTray(true);
     if (game.dirty && (game.autosave = (game.autosave || 0) + time) > 4) { game.autosave = 0; game.dirty = false; save.write(); }
   } else if (game.mode === 'title' || game.mode === 'intro' || game.mode === 'end') game.far.draw(time, canvas.width, canvas.height);
-  watch(frame, performance.now() - before);
+  if (meter) show(frame, performance.now() - before);
+  watch(frame / 1000);
 }
 
 async function start() {
-  try {
-    const slow = JSON.parse(localStorage.getItem('bubu-christmas-tree:quality'));
-    if (slow && Date.now() - slow[1] < 30 * 864e5) game.quality = slow[0];
-  } catch (error) { /* starts with full quality */ }
+  // Earlier versions remembered one slow moment for a month.
+  try { localStorage.removeItem('bubu-christmas-tree:quality'); } catch (error) { /* nothing was remembered */ }
   game.hints = 0;
   const wanted = +query.get('tree') || save.data.tree || 1;
   await openTree(TREES.some(tree => tree.id === wanted) && opened(wanted) ? wanted : 1);
-  if (query.has('test') || query.has('debug')) window.tree = { game, save, input, gfx, sound, play, pause, title, album, enterNook, reachTop, finish, finale, little, change, get plan() { return plan; } };
+  if (query.has('test') || query.has('debug')) window.tree = { game, pace, save, input, gfx, sound, play, pause, title, album, enterNook, reachTop, finish, finale, little, change, get plan() { return plan; } };
   title();
   requestAnimationFrame(tick);
   ui.curtain(true);
