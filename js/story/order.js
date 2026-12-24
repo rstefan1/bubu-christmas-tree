@@ -20,7 +20,7 @@ export async function orderStory(sound) {
     const three = ORDER.slice(round * 3, round * 3 + 3), ask = ui.make('h2', round ? 'Și ce a urmat?' : 'Ce a fost la început?');
     const places = three.map((one, k) => ui.make('div.place', [ui.make('div.frame', String(round * 3 + k + 1)), ui.make('p', '')]));
     const pool = ui.make('div.pool'), next = ui.make('button.big', round < 2 ? 'Mai departe' : 'Gata!');
-    next.style.visibility = 'hidden';
+    next.style.display = 'none';
     ui.card('dim.order', [ask, ui.make('div.places', places), pool, next]);
     await new Promise(done => {
       let at = 0;
@@ -45,7 +45,7 @@ export async function orderStory(sound) {
           frame.classList.add('full');
           ui.say(place.lastChild, one.text);
           if (at < 3) ask.textContent = 'Și ce a urmat?';
-          else { ask.textContent = round < 2 ? 'Foarte bine!' : 'Toată povestea e la locul ei!'; next.style.visibility = ''; }
+          else { ask.textContent = round < 2 ? 'Foarte bine!' : 'Toată povestea e la locul ei!'; pool.style.display = 'none'; next.style.display = ''; }
         });
         button.setAttribute('aria-label', one.text);
         pool.appendChild(button);
