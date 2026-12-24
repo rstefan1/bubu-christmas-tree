@@ -126,3 +126,11 @@ OpenCV and Pillow; those in `tools/render/` run inside [Blender](https://www.ble
 ```sh
 python3 tools/paint/trees.py cottage     # paints and packs the first tree
 ```
+
+## License
+
+- **Code:** [MIT](LICENSE).
+- **Pictures, music and texts:** [CC BY-NC-ND 4.0](LICENSE-CONTENT.txt). They may be shared with attribution, but not
+  sold or published in a modified form.
+- **Not covered:** the likeness of Bubu, which is based on a commercially sold plush toy; the Bible quotations; and the
+  Baloo 2 font, which has [its own license](assets/fonts/OFL.txt).
