@@ -9,6 +9,8 @@ whose full text is below:
 - the music: the melodies and arrangements in js/audio/songs.js and the bell tunes in js/trees/bells.js
 - the texts of the game, in js/ and index.html
 
+The drawings and sound effects made by the code are under the MIT License in LICENSE.
+
 Not covered by this license, nor by the MIT License in LICENSE:
 
 - Bubu. Her look is based on a commercially sold plush toy, and no rights to its design are granted
