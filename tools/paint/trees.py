@@ -20,6 +20,7 @@ import orchard
 import ornaments as o
 import pack
 import rooms
+import village
 import workshop
 from brush import load
 
@@ -154,6 +155,16 @@ TREES = {
         **bulbs('red', 'amber', 'green', 'warm'),
     }),
 }
+# The last tree is decorated with ornaments of all the others.
+CHOSEN = {
+    'cottage': 'ruby honey bell house blue', 'forest': 'frost pinecone robin', 'gingerbread': 'heart candy man', 'workshop': 'horse drum soldier', 'bells': 'goldbell trio pearl harp',
+    'lamps': 'lamp-blue lamp-blue-on paperstar paperstar-on beacon beacon-on guide', 'gifts': 'boxwine velvet pouch jack kitten', 'linen': 'strawstar linenheart linenbird mouse', 'orchard': 'apple walnut orange hopper hedgehog',
+}
+TREES['great'] = ('tree-10', {'room': (village.square,), 'room-lit': (village.square, True), 'floor': (forest.snow_ground, 1024, 300, 48)}, boughs(fir.BLUE, fir.GREEN), {
+    **{name: TREES[tree][3][name] for tree, names in CHOSEN.items() for name in names.split()},
+    'gift1': (o.gift, 230), 'gift2': (o.gift, 200, gifts.ROYAL[:4], gifts.GILT[:4], 37), 'gift3': (o.gift, 260, gifts.EMERALD[:4], gifts.IVORY[:4], 38), 'bow': (o.bow, 150),
+    **bulbs('red', 'amber', 'green', 'blue', 'warm'),
+})
 
 
 def paint(job):
