@@ -23,6 +23,12 @@ PLACES = {
         ('sweets', 'tree.game.view.sweets(b.x, b.y);', 2)],
     4: [('train', 'const d = l.trains[0]; to(d.x, d.y - 30);', 1), ('wheel', 'const d = l.wheels[0]; to(d.seats[0].x, d.seats[0].y - 60);', .8),
         ('seesaw', 'const d = l.seesaws[0]; to(d.x + 120, d.y - 30);', .4)],
+    5: [('bells', 'const d = l.ornaments.filter(o => o.bounce)[0]; to(d.x, d.y - 60);', .5)],
+    6: [('lamps', 'const n = l.way[6]; to(n.x, n.y - 60);', .9), ('meteors', 'tree.game.view.meteors && tree.game.view.meteors(b.x, b.y);', .8)],
+    7: [('push', 'const d = l.boxes[0]; to(d.x - 260 * Math.sign(d.gate.side || 1), d.y + d.tall - 40);', .6), ('drop', 'const d = l.boxes[1]; to(d.x, d.y - 60);', .6)],
+    8: [('bridge', 'const d = l.bridges[0].bar || l.bridges[0]; to(d.x, (d.y || d.y0) - 60);', .8), ('basket', 'const d = l.baskets[0]; to(d.x, d.y - 60);', .6)],
+    9: [('rings', 'const d = l.hoops[0]; to(d.x, d.y - 60);', .8), ('apples', 'tree.game.view.apples(b.x, b.y);', .9)],
+    10: [('build', 'to(-2600, -30);', .6), ('hung', 'w.choose(1); to(-2300, -260);', .9), ('friends', 'tree.game.view.friends(b.x, b.y);', 1.2)],
 }
 
 
@@ -72,6 +78,10 @@ def shoot(folder, name, fox, tree, port):
         page.evaluate('() => { const w = tree.game.world; w.bubu.reset(w.level.crown.x - 60, w.level.crown.y - 60); }')
         shot('7-top', 1.4)
         mode('story')
+        if tree == 10:
+            finale(page, shot)
+            browser.close()
+            return
         shot('8-ask', .6)
         steps = page.evaluate('async id => { const s = (await import("/js/story/texts.js")).STORIES[id]; return s.steps.map(step => [s.names[step.needs], step.scenes.length]); }', tree)
         for k, (label, scenes) in enumerate(steps):
@@ -86,11 +96,29 @@ def shoot(folder, name, fox, tree, port):
         browser.close()
 
 
+def finale(page, shot):
+    page.wait_for_selector('.scene')
+    for k, text in enumerate(page.evaluate('async () => (await import("/js/story/texts.js")).ORDER.map(one => one.text)')):
+        page.click('.scene[aria-label="%s"]' % text)
+        page.wait_for_timeout(900)
+        if k % 3 == 2:
+            shot('8-order%d' % (k // 3), .3)
+            page.click('.order .big')
+            page.wait_for_timeout(300)
+    for k in range(8):
+        shot('9-end%d' % k, 3.3)
+    page.wait_for_selector('.ending', timeout=30000)
+    shot('9z-end', 1)
+    page.click('text=Brăduțul lui Bubu')
+    page.wait_for_selector('.kind')
+    shot('9z-little', .8)
+
+
 if __name__ == '__main__':
     folder = sys.argv[1]
     numbers = [int(word) for word in sys.argv[2:] if word.isdigit()]
     tree = numbers[0] if numbers else 1
-    port = 8940 + tree + 10 * ('firefox' in sys.argv)
+    port = 8940 + tree + 20 * ('firefox' in sys.argv)
     if '--one' in sys.argv:
         shoot(folder, sys.argv[3], 'firefox' in sys.argv, tree, port)
         sys.exit()

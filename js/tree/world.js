@@ -9,6 +9,8 @@ const BAND = 300;             // surfaces are kept in bands of this height
 const LOST = 1150;            // falling further than this brings the snowflake
 const SWING = 15, DAMP = 1.5; // of the ornaments on their threads
 
+const rowOf = item => item.row === undefined ? item.up : item.row;
+
 export class World {
   constructor(plan, kept, listener) {
     this.level = growLevel(plan);
@@ -33,6 +35,7 @@ export class World {
     });
     this.level.way.forEach((node, k) => { if (node.surface.on === undefined) node.surface.order = k; });
     this.level.gates.forEach(gate => { if (kept.done || gate.row < this.litRow()) this.open(gate, true); });
+    this.prepare();
     this.lit = {};                        // rows of the dark tree that shine, and since when
     for (let row = 0; row < plan.rows; row++) if (plan.dark && (kept.done || row < this.litRow())) this.lit[row] = -9;
     this.level.wheels.forEach(wheel => wheel.seats.forEach(seat => { seat.order = wheel.order; }));
@@ -71,6 +74,76 @@ export class World {
   litRow() {
     const limb = this.level.limbs.filter(item => item.lantern === this.kept.lantern)[0];
     return limb && !limb.crown ? limb.row : -1;
+  }
+
+  // ---- the tree that she decorates herself ----------------------------------------------------
+
+  /** Hangs what was chosen before; the other hooks are empty. */
+  prepare() {
+    const plan = this.level.plan;
+    if (!plan.build) return;
+    this.built = this.kept.built = this.kept.built || {};
+    this.decks = { plain: [], lift: [] };
+    this.trays = { plain: [], lift: [] };
+    this.hanging = [];                    // [seconds, hook, ornament]: what will hang soon
+    const lit = this.litRow();
+    for (const item of this.level.ornaments) {
+      const type = this.built[item.id] || (this.kept.done || rowOf(item) <= lit ? this.deal(item.lift ? 'lift' : 'plain') : '');
+      if (type) this.hang(item, type, true);
+      else { item.empty = true; item.gone = Infinity; }
+    }
+    for (const kind of ['plain', 'lift']) for (let k = 0; k < 4; k++) this.trays[kind].push(this.deal(kind));
+  }
+
+  /** The next ornament from a shuffled pile; never one that is already offered. */
+  deal(kind) {
+    const deck = this.decks[kind];
+    if (deck.length < 5) deck.push(...this.level.plan.build[kind].map(type => [Math.random(), type]).sort((a, b) => a[0] - b[0]).map(pair => pair[1]).filter(type => deck.indexOf(type) < 0));
+    const place = deck.findIndex(type => this.trays[kind].indexOf(type) < 0);
+    return deck.splice(Math.max(0, place), 1)[0];
+  }
+
+  /** The nearest empty hook on the way. */
+  hookAhead() {
+    if (!this.level.plan.build) return null;
+    const way = this.level.way, from = Math.max(1, way.indexOf(this.goal));
+    for (let k = from; k < Math.min(from + 3, way.length); k++) if (way[k].surface.empty) return way[k].surface;
+    return null;
+  }
+
+  /** What can be chosen now, or null. */
+  get tray() {
+    const hook = this.hookAhead();
+    return hook && this.trays[hook.lift ? 'lift' : 'plain'];
+  }
+
+  /** The child chose one from the tray: it goes to the nearest hook, and to the one after it in the same row. */
+  choose(slot) {
+    const hook = this.hookAhead(), tray = this.tray;
+    if (!hook || !tray[slot]) return false;
+    const type = tray[slot];
+    this.hang(hook, type);
+    const other = this.hookAhead();
+    if (other && !hook.lift && !other.lift && rowOf(other) === rowOf(hook) && !other.stair === !hook.stair) this.hang(other, type);
+    tray[slot] = this.deal(hook.lift ? 'lift' : 'plain');
+    // When the way through a row is ready, the rest of the row fills up with the same ornaments.
+    const row = hook.row, mine = this.level.way.map(node => node.surface).filter(item => item.row === row && item.hookX !== undefined);
+    if (row === undefined || mine.some(item => item.empty)) return true;
+    const kinds = mine.filter(item => !item.lift).map(item => item.type);
+    this.level.ornaments.filter(item => item.row === row && item.empty).sort((a, b) => Math.abs(a.x - hook.x) - Math.abs(b.x - hook.x))
+      .forEach((item, k) => this.hanging.push([0.5 + k * 0.16, item, kinds.length ? kinds[k % kinds.length] : this.deal('plain')]));
+    return true;
+  }
+
+  /** An ornament on a hook. Its thread is as long as it has to be, so that she stands where the hook was meant for. */
+  hang(item, type, before) {
+    const what = KINDS[type];
+    Object.assign(item, { type, half: what.half, bounce: !!what.bounce, crumble: 0, empty: false, gone: 0, angle: 0, turning: 0, thread: item.y - item.hookY - what.top });
+    this.built[item.id] = type;
+    if (before) return;
+    item.grow = 0.4;
+    this.breaking.push(item);
+    this.tell('hang', item, this);
   }
 
   // ---- gates --------------------------------------------------------------------------------
@@ -456,6 +529,12 @@ export class World {
     this.time += time;
     const bubu = this.bubu;
     this.machines(time);
+    if (this.hanging) for (let k = this.hanging.length - 1; k >= 0; k--) {
+      const soon = this.hanging[k];
+      if ((soon[0] -= time) > 0) continue;
+      this.hanging.splice(k, 1);
+      if (soon[1].empty) this.hang(soon[1], soon[2]);
+    }
     for (let k = this.moving.length - 1; k >= 0; k--) {
       const item = this.moving[k], before = this.surfaceX(item);
       item.turning += (-item.angle * SWING - item.turning * DAMP) * time;

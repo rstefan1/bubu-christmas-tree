@@ -8,6 +8,7 @@ import lamps from './lamps.js';
 import gifts from './gifts.js';
 import linen from './linen.js';
 import orchard from './orchard.js';
+import great from './great.js';
 
-export const TREES = [cottage, forest, gingerbread, workshop, bells, lamps, gifts, linen, orchard];
+export const TREES = [cottage, forest, gingerbread, workshop, bells, lamps, gifts, linen, orchard, great];
 export const COUNT = 10;       // as many as there will be

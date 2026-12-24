@@ -199,8 +199,8 @@ export function growLevel(plan) {
       // Never over the rails of a train.
       const aside = rails && rails === way ? way : -way;
       const gate = level.gates.filter(one => one.row === row - 1)[0], stairs = gate ? ['sash', 'sash'] : plan.stairs;
-      const first = ornament(stairs[0], from + aside * stair, up - plan.step * 0.66, { stair: true });
-      const second = ornament(stairs[1], from - way * 6, up - plan.step * 0.33, { stair: true, thread: 70 });
+      const first = ornament(stairs[0], from + aside * stair, up - plan.step * 0.66, { stair: true, up: row });
+      const second = ornament(stairs[1], from - way * 6, up - plan.step * 0.33, { stair: true, up: row, thread: 70 });
       second.hookY = second.y - KINDS[stairs[1]].top - 70;
       if (gate) { hide(first, gate); hide(second, gate); }
       step(first);
@@ -312,6 +312,8 @@ export function growLevel(plan) {
       choice.hookY = -up - KINDS[type].top - choice.thread;
     }
   });
+  // In the tree that is still empty the hooks hang a little higher, there is room for anything.
+  if (plan.build) for (const item of level.ornaments) { item.lift = item.bounce; item.thread += 30; item.hookY -= 30; }
   level.stars = level.rides.reduce((sum, ride) => sum + ride.stars.length, level.ornaments.length);
   return level;
 }

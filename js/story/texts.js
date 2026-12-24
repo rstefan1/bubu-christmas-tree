@@ -2,6 +2,25 @@
 // Bible: the Romanian Orthodox text (bibliaortodoxa.ro). At most eight words in a sentence.
 //
 // needs: the thing the child puts in the globe before the pictures that follow.
+// The whole story, in its order, for the top of the last tree.
+export const ORDER = [
+  { tree: 1, picture: 3, text: 'Îngerul Gavriil i-a dat vestea Mariei.', from: 'Luca 1, 26-31' },
+  { tree: 2, picture: 3, text: 'Iosif și Maria au plecat la Betleem.', from: 'Luca 2, 4-5' },
+  { tree: 3, picture: 3, text: 'Nu mai era loc de găzduire.', from: 'Luca 2, 7' },
+  { tree: 4, picture: 1, text: 'S-a născut Iisus!', from: 'Luca 2, 7' },
+  { tree: 5, picture: 2, text: 'Îngerul le-a dat vestea păstorilor.', from: 'Luca 2, 9-11' },
+  { tree: 6, picture: 4, text: 'Steaua i-a condus pe magi.', from: 'Matei 2, 9' },
+  { tree: 7, picture: 2, text: 'Magii I s-au închinat.', from: 'Matei 2, 11' },
+  { tree: 8, picture: 2, text: 'Au plecat noaptea în Egipt.', from: 'Matei 2, 14' },
+  { tree: 9, picture: 3, text: 'Au locuit în Nazaret.', from: 'Matei 2, 23' },
+];
+// The last words of the game.
+export const LAST = [
+  { text: '„Vi s-a născut azi Mântuitor: Hristos Domnul!”', from: 'Luca 2, 11' },
+  { text: '„Slavă întru cei de sus lui Dumnezeu!”', from: 'Luca 2, 14' },
+  { text: '„Și pe pământ pace!”', from: 'Luca 2, 14' },
+];
+
 export const STORIES = {
   1: {
     title: 'Buna Vestire',

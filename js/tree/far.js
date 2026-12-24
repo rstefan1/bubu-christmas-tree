@@ -14,6 +14,9 @@ export class Far {
     this.goal = this.star;
     this.middle = this.aside = 0.5;           // where the tree stands across the screen
     this.fall = -1;                           // the spark on its way down: 0..1
+    this.rise = -1;                           // the spark on its way up, at the end of the last tree: 0..1
+    this.light = this.bright = this.star;     // how much of the village is lit, and how much it should be
+    this.globes = 0;                          // story globes that shine
   }
 
   sprite(name, x, y, scale, alpha) {
@@ -30,7 +33,12 @@ export class Far {
     gfx.begin(0, 0, 1);
     const cover = Math.max(width / room.width, height / room.height);
     gfx.draw(room, 0, 0, room.width, room.height, cover, 0, 0, cover, (width - room.width * cover) / 2, height - room.height * cover, 1);
+    this.light += clamp(this.bright - this.light, -time * 0.4, time * 0.4);
+    if (this.rise >= 0) this.rise = Math.min(1, this.rise + time / 3);
+    const lit = this.art.lit;
+    if (lit && this.light > 0) gfx.draw(lit, 0, 0, lit.width, lit.height, cover, 0, 0, cover, (width - lit.width * cover) / 2, height - lit.height * cover, this.light);
     const tall = small.texture.height, k = Math.min(height * (width > height ? 0.97 : 0.84) / tall, width * 1.25 / small.texture.width);
+    const k0 = k;
     const left = width * this.middle - small.texture.width * k / 2, top = height - tall * k;
     const s = small.scale * k, px = x => left + (x + small.x) * s, py = y => top + (y + small.y) * s;
     const tx = px(0), ty = py(level.tip + 235);
@@ -38,6 +46,7 @@ export class Far {
     gfx.draw(small.texture, 0, 0, small.texture.width, tall, k, 0, 0, k, left, top, 1);
     const stars = this.world.kept.stars;
     for (const item of level.ornaments) {
+      if (item.empty) continue;
       const x = px(item.hookX), y = py(item.hookY + item.thread);
       if (stars[item.id]) gfx.glow(x, y + 190 * s, 620 * s, LIGHTS[item.type], 0.34 + 0.12 * Math.sin(this.time * 1.4 + item.id));
       this.sprite(KINDS[item.type].on && (stars[item.id] || this.star > 0.5) ? item.type + '-on' : item.type, x, y, s);
@@ -47,6 +56,18 @@ export class Far {
     const size = s * 1.9;
     this.sprite('top-off', tx, ty, size, 1);
     if (this.star > 0) this.sprite('top-on', tx, ty, size, this.star);
+    const big = Math.min(height, width * 1.1) / 3300;
+    for (let k = 0; k < this.globes; k++) {
+      // The globes of the nine stories shine from both sides of the tree.
+      const up = k / 8, side = k === 8 ? 0 : k % 2 ? 1 : -1, y = ty + (top + tall * k0 - ty) * (0.90 - 0.74 * up), half = (y - ty) * 0.42 + height * 0.05, x = clamp(tx + side * half, big * 300, width - big * 300);
+      gfx.glow(x, y, big * 430, [1, 0.8, 0.42], 0.8 + 0.1 * Math.sin(this.time * 2 + k));
+      this.sprite('story-globe', x, y, big, 1);
+    }
+    if (this.rise >= 0 && this.rise < 1) {
+      const t = this.rise * this.rise * (3 - 2 * this.rise), x = tx + Math.sin(t * 12) * width * 0.07 * (1 - t), y = py(-120) + (ty - py(-120)) * t;
+      gfx.glow(x, y, height * (0.12 + 0.12 * t), [1, 0.8, 0.4], 1);
+      this.sprite('spark', x, y, height / 1100 * (1 + t), 1);
+    }
     if (this.fall >= 0) {
       const t = this.fall, x = tx + Math.sin(t * 9) * width * 0.05 * (1 - t) + (px(level.start.x) - tx) * t * t, y = ty + (py(-120) - ty) * t * t;
       gfx.glow(x, y, height * 0.10, [1, 0.8, 0.4], 0.9);

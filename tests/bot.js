@@ -15,6 +15,7 @@ export function climb(plan, clumsy, watch) {
     if (world.at !== last) { last = world.at; stuck = 0; }
     stuck += STEP;
     if (stuck > (clumsy ? 120 : 25)) return { ok: false, time, at: world.at, node: [next.surface.type, next.x, next.y], on: world.support && [world.support.type, world.support.x, world.support.y], x: bubu.x, y: bubu.y, count };
+    if (next.surface.empty) world.choose(Math.floor(Math.random() * 4));
     const spot = world.spot(), dx = spot.x - bubu.x;
     let aim = Math.abs(dx) > (on ? 26 : 14) ? Math.sign(dx) : 0;
     let jump = false;

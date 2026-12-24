@@ -44,6 +44,7 @@ export class View {
     this.height = height / scale;
     // On tall screens more of the floor is seen, so that the buttons do not hide Bubu.
     this.below = height > width ? 440 : 205;
+    if (this.world.level.plan.build) this.below += height > width ? Math.max(190, 417 * NARROW / this.height) : 110;      // and not the tray either
     this.scenery.prepare(this.gfx, Math.min(1.25, scale));
     this.follow(0, true);
   }
@@ -154,6 +155,11 @@ export class View {
     for (let k = 0; k < 24; k++) this.fly('lantern', this.left + this.width * Math.random(), this.top + this.height + 60, { vy: -170 - Math.random() * 110, vx: (Math.random() - 0.5) * 40, sway: 0.12, phase: k, age: -k * 0.22, long: 8, size: 0.42 + Math.random() * 0.3, light: WARM });
   }
 
+  /** All the friends met in the trees dance together. */
+  friends(x, y) {
+    ['kitten', 'robin', 'hedgehog', 'mouse', 'man'].forEach((name, k) => this.fly(name, x + (k - 2) * 220, y - 470, { hop: 70, sway: 0.2, phase: k * 0.9, long: 9, size: 0.8 }));
+  }
+
   /** Falling stars. */
   meteors() {
     for (let k = 0; k < 16; k++) this.fly('guide', this.left + this.width * (0.2 + Math.random() * 1.1), this.top - 80 - Math.random() * 200, { vx: -520 - Math.random() * 260, vy: 430 + Math.random() * 160, age: -k * 0.28, long: 2.6, size: 0.24 + Math.random() * 0.2, trail: true });
@@ -191,7 +197,7 @@ export class View {
   }
 
   room() {
-    const room = this.art.room, plan = this.world.level.plan;
+    const room = this.art.lit && this.world.kept.done ? this.art.lit : this.art.room, plan = this.world.level.plan;
     const k = Math.max(2300 / room.width, (this.width + 260) / room.width, (this.height + 420) / room.height);
     const side = Math.max(1, plan.base + 420 - this.width / 2), wide = room.width * k, tall = room.height * k;
     const u = clamp(this.x / side, -1, 1) * 0.5 + 0.5;
@@ -325,6 +331,7 @@ export class View {
   things() {
     const world = this.world, level = world.level, stars = world.kept.stars, gfx = this.gfx;
     const shown = [];
+    world.ahead = world.hookAhead();
     this.waiting = [];          // stars to be taken: drawn over everything, they shine in the dark too
     this.shining = [];          // what lights up its surroundings: [x, y, radius]
     for (let band = Math.floor((this.top - 80) / 300); band <= Math.floor((this.top + this.height + 460) / 300); band++) {
@@ -344,6 +351,17 @@ export class View {
       }
       const what = KINDS[item.type];
       if (!what) continue;
+      if (item.empty) {
+        // An empty hook; the next one of the way asks for an ornament.
+        const next = item === world.ahead, y = item.y + 60;
+        this.thread(item.hookX, item.hookY + 10, item.hookX, y - 76);
+        for (let k = 0; k < (next ? 14 : 7); k++) {
+          const a = this.time * (next ? 0.9 : 0.25) + k * Math.PI * 2 / (next ? 14 : 7);
+          gfx.glow(item.hookX + Math.cos(a) * 74, y + Math.sin(a) * 74, next ? 26 : 13, item.lift ? [0.6, 0.8, 1] : GOLD, next ? 0.9 : 0.4);
+        }
+        if (next) gfx.glow(item.hookX, y, 200, item.lift ? [0.6, 0.8, 1] : GOLD, 0.45 + 0.2 * Math.sin(this.time * 4));
+        continue;
+      }
       if (item.gone) { this.thread(item.hookX, item.hookY + 10, item.hookX, item.hookY + item.thread); continue; }
       const size = item.grow ? 1 - item.grow / 0.4 : 1;
       let turn = item.angle;
