@@ -30,7 +30,7 @@ export function climb(plan, clumsy, watch) {
       if ((on.train && Math.abs(on.goal - on.x) > 2) || on.seesaw || on.basket) { aim = 0; jump = false; }
       if (on.type === 'seat' && (rise > 290 || Math.abs(dx) > 640)) { aim = 0; jump = false; }
       if (next.surface.wheel && (rise > 290 || rise < -40 || Math.abs(dx) > 150)) { aim = Math.abs(bubu.x - world.surfaceX(on)) > 20 ? Math.sign(world.surfaceX(on) - bubu.x) : 0; jump = false; }
-      if (next.surface.train && Math.abs(dx) > 700) { aim = 0; jump = false; }
+      if (next.surface.train && Math.abs(dx) > 700 && next.surface.speed) { aim = 0; jump = false; }
       if (next.surface.box && !next.surface.gate.done && on.type === 'board') {
         // Over the box to its far side, then push.
         const box = next.surface, side = box.gate.side, behind = (bubu.x - box.x) * side < 0, lower = bubu.y - box.y > box.tall + 60;

@@ -170,8 +170,20 @@ export class World {
   /** The way does not go on past a closed gate: what is still to be done there comes first. */
   held(goal) {
     const place = this.level.way.indexOf(goal);
-    for (const gate of this.level.gates) if (!gate.done && place >= gate.from) return this.level.way[gate.from + gate.next];
+    for (const gate of this.level.gates) if (!gate.done && place >= gate.from) return this.nearer(gate, this.level.way[gate.from + gate.next]);
     return goal;
+  }
+
+  /** In a tune of bells: one that is too far for a jump is reached over the bells in between. */
+  nearer(gate, wanted) {
+    const here = this.bubu.x, far = wanted.x - here;
+    if (!gate.list || Math.abs(far) < 640) return wanted;
+    let best = wanted;
+    for (const node of this.level.way.slice(gate.from, gate.from + gate.order.length)) {
+      const way = (node.x - here) * Math.sign(far);
+      if (way > 140 && way < Math.abs(best.x - here)) best = node;
+    }
+    return best;
   }
 
   /** Boxes stand in the way; from the board they are pushed, slowly. */
@@ -364,7 +376,10 @@ export class World {
     if (this.falls[key] < 2 || !next || from.floor) return;
     const rise = from.y - next.y;
     if (next.surface.type === 'biscuit') return;      // a bubble would only be in the way
-    this.helper = { still: true, bubble: true, x: (from.x + next.x) / 2, y: from.y - Math.max(40, Math.min(210, rise / 2)), half: 88, order: undefined, next, born: this.time };
+    const x = (from.x + next.x) / 2, y = from.y - Math.max(40, Math.min(210, rise / 2));
+    // Never on top of an ornament: it would cover it.
+    if (this.near(x, y).some(item => !item.floor && !item.bubble && Math.abs(item.x - x) < item.half + 60 && Math.abs(item.y - y) < 110)) return;
+    this.helper = { still: true, bubble: true, x, y, half: 88, order: undefined, next, born: this.time };
     this.tell('helper', this.helper, this);
   }
 
